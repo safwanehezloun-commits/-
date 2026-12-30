@@ -118,6 +118,29 @@ object IslandGeometry {
             (islandY + hPx + gap).coerceAtMost((screenH / 2).coerceAtLeast(gap))
         }
     }
+
+    /** Pure JVM-testable Floating Island gesture types. */
+    enum class IslandGesture { TAP, LONG_PRESS, SWIPE_UP, SWIPE_LEFT, NONE }
+
+    /** Classifies a touch release/move on the realme P1 Pro 5G Floating Island capsule. */
+    fun classifyGesture(
+        dxLeftPx: Float,
+        dyDownPx: Float,
+        heldMs: Long,
+        swipeUpThresholdPx: Float,
+        swipeLeftThresholdPx: Float = swipeUpThresholdPx * 1.2f,
+        longPressMs: Long = 520L,
+    ): IslandGesture {
+        val absDx = kotlin.math.abs(dxLeftPx)
+        val absDy = kotlin.math.abs(dyDownPx)
+        return when {
+            dyDownPx <= -swipeUpThresholdPx && absDy >= absDx * 1.15f -> IslandGesture.SWIPE_UP
+            dxLeftPx >= swipeLeftThresholdPx && absDx > absDy * 1.4f -> IslandGesture.SWIPE_LEFT
+            heldMs >= longPressMs && absDx < swipeUpThresholdPx && absDy < swipeUpThresholdPx -> IslandGesture.LONG_PRESS
+            absDx < swipeUpThresholdPx * 0.6f && absDy < swipeUpThresholdPx * 0.6f -> IslandGesture.TAP
+            else -> IslandGesture.NONE
+        }
+    }
 }
 
 /**
@@ -145,6 +168,8 @@ class Overlay(private val svc: AgentService) {
     private var answerCard: View? = null
     private var choiceCard: View? = null
     private var errorCard: View? = null
+    private var quickActionsCard: View? = null
+    private var islandDismissed = false
     private var commandBar: View? = null
     private var endPill: View? = null
 
@@ -184,10 +209,16 @@ class Overlay(private val svc: AgentService) {
     /** Enforces PhoneDive 3.0 E10: single visible agent surface at all times. */
     private fun syncIslandVisibility() {
         if (!shown) return
-        val cardOpen = answerCard != null || choiceCard != null || confirmCard != null || errorCard != null
-        val shouldShow = !cardOpen && IslandGeometry.widthDp(pill.state) > 0f
-        pill.visibility = if (shouldShow) View.VISIBLE else View.INVISIBLE
+        val cardOpen = answerCard != null || choiceCard != null || confirmCard != null || errorCard != null || quickActionsCard != null
+        val shouldShow = !islandDismissed && !cardOpen && IslandGeometry.widthDp(pill.state) > 0f
         if (shouldShow) {
+            if (pill.visibility != View.VISIBLE) {
+                pill.translationY = -dp(10f)
+                pill.alpha = 0f
+                pill.visibility = View.VISIBLE
+                val dur = if (GraphitePalette.isReducedMotion(svc)) 0L else IslandGeometry.ENTER_MS
+                pill.animate().translationY(0f).alpha(1f).setDuration(dur).setInterpolator(DecelerateInterpolator(1.6f)).start()
+            }
             pillParams?.let { p ->
                 val (_, sh) = svc.screen.size()
                 val newY = currentIslandY(sh)
@@ -196,6 +227,10 @@ class Overlay(private val svc: AgentService) {
                     runCatching { wm.updateViewLayout(pill, p) }
                 }
             }
+        } else {
+            pill.visibility = View.INVISIBLE
+            pill.translationY = 0f
+            pill.alpha = 1f
         }
         canvasView.invalidate()
     }
@@ -254,6 +289,7 @@ class Overlay(private val svc: AgentService) {
         hideAnswer()
         hideChoices()
         hideErrorCard()
+        hideQuickActions()
         hideCommandBar()
         canvasView.reset()
     }
@@ -305,9 +341,11 @@ class Overlay(private val svc: AgentService) {
 
     @SuppressLint("ClickableViewAccessibility")
     fun showAnswer(text: String, anchorBounds: Rect? = null, onFollowUp: (String) -> Unit) = main.post {
+        islandDismissed = false
         hideAnswerNow()
         hideChoicesNow()
         hideErrorCardNow()
+        hideQuickActionsNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
         val textRtl = Words.hasArabic(text)
@@ -502,9 +540,11 @@ class Overlay(private val svc: AgentService) {
     // ---- Multi-Option Choice Card (E03 / PhoneDive 3.0 Section 4) ----
 
     fun showChoices(choice: ChoicePrompt, onSelect: (Int, String) -> Unit, onOther: () -> Unit) = main.post {
+        islandDismissed = false
         hideChoicesNow()
         hideAnswerNow()
         hideErrorCardNow()
+        hideQuickActionsNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val rtl = Words.hasArabic(choice.question) || Strings.isRtl(svc.prefs.appLanguage)
         val scale = svc.prefs.textScaleFactor()
@@ -637,9 +677,11 @@ class Overlay(private val svc: AgentService) {
     // ---- Compact Error Card (PhoneDive 3.0 Section 3) ----
 
     fun showErrorCard(message: String, actionLabel: String, onAction: () -> Unit) = main.post {
+        islandDismissed = false
         hideErrorCardNow()
         hideAnswerNow()
         hideChoicesNow()
+        hideQuickActionsNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val rtl = Words.hasArabic(message) || Strings.isRtl(svc.prefs.appLanguage)
         val scale = svc.prefs.textScaleFactor()
@@ -705,6 +747,131 @@ class Overlay(private val svc: AgentService) {
 
     // ---- Inline Command & Mic-Mode Bar (swipe pill left OR tap pill in Silent Type mode) ----
 
+    // ---- Floating Island Quick Actions Card (Tap on Island) ----
+
+    fun toggleQuickActions() = main.post {
+        if (quickActionsCard != null) hideQuickActionsNow() else showQuickActionsNow()
+    }
+
+    fun hideQuickActions() = main.post { hideQuickActionsNow() }
+
+    private fun hideQuickActionsNow() {
+        val card = quickActionsCard ?: return
+        quickActionsCard = null
+        val dur = if (GraphitePalette.isReducedMotion(svc)) 0L else IslandGeometry.EXIT_MS
+        if (dur <= 0L) {
+            runCatching { wm.removeView(card) }
+            syncIslandVisibility()
+        } else {
+            card.animate().alpha(0f).translationY(-dp(8f)).setDuration(dur).withEndAction {
+                runCatching { wm.removeView(card) }
+                syncIslandVisibility()
+            }.start()
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun showQuickActionsNow() {
+        hideQuickActionsNow()
+        hideAnswerNow()
+        hideChoicesNow()
+        hideErrorCardNow()
+        hideCommandBarNow()
+        val uiRes = Strings.of(svc, svc.prefs)
+        val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
+        val (_, sh) = svc.screen.size()
+        val listening = svc.voice.listening || svc.agent.liveClient?.micStreaming == true
+        val busy = svc.agent.busy || svc.agent.waiting
+
+        val row = LinearLayout(svc).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = uiRes.getString(R.string.cd_island_quick_actions)
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val pad = dp(8f).toInt()
+            setPadding(pad, pad, pad, pad)
+            layoutDirection = if (uiRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            background = GradientDrawable().apply {
+                setColor(IslandGeometry.ISLAND_BG)
+                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), AppTheme.border)
+                cornerRadius = dp(IslandGeometry.CARD_CORNER_DP)
+            }
+        }
+
+        fun actionPill(label: String, textColor: Int, bgColor: Int = AppTheme.card, onClick: () -> Unit) = TextView(svc).apply {
+            text = label
+            textSize = 12.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(textColor)
+            minHeight = dp(48f).toInt()
+            gravity = Gravity.CENTER
+            setPadding(dp(12f).toInt(), dp(6f).toInt(), dp(12f).toInt(), dp(6f).toInt())
+            background = GradientDrawable().apply {
+                setColor(bgColor)
+                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), AppTheme.border)
+                cornerRadius = dp(16f)
+            }
+            setOnClickListener {
+                hapticTick(this, strong = false)
+                onClick()
+            }
+        }
+
+        val micLabel = uiRes.getString(if (listening) R.string.island_action_pause else R.string.island_action_resume)
+        row.addView(actionPill(micLabel, GraphitePalette.TEXT) {
+            hideQuickActionsNow()
+            svc.agent.pillTapped()
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6f).toInt() })
+
+        row.addView(actionPill(uiRes.getString(R.string.island_action_type), GraphitePalette.TEXT) {
+            hideQuickActionsNow()
+            showCommandBarNow()
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6f).toInt() })
+
+        row.addView(actionPill(
+            uiRes.getString(R.string.island_action_stop),
+            if (busy) GraphitePalette.BG else GraphitePalette.DANGER,
+            if (busy) GraphitePalette.DANGER else AppTheme.card,
+        ) {
+            hideQuickActionsNow()
+            svc.agent.stopTask(spoken = false)
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6f).toInt() })
+
+        row.addView(actionPill(uiRes.getString(R.string.island_action_hide), GraphitePalette.TEXT_SECONDARY) {
+            islandDismissed = true
+            hideQuickActionsNow()
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+
+        val (sw, _) = svc.screen.size()
+        val lp = WindowManager.LayoutParams(
+            (sw * 0.92f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = currentCardTopY(sh)
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            title = "PhoneDive quick actions"
+        }
+        row.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                hideQuickActionsNow()
+                true
+            } else false
+        }
+        row.alpha = 0f
+        row.translationY = -dp(10f)
+        runCatching {
+            wm.addView(row, lp)
+            quickActionsCard = row
+            syncIslandVisibility()
+            val dur = if (GraphitePalette.isReducedMotion(svc)) 0L else IslandGeometry.ENTER_MS
+            row.animate().alpha(1f).translationY(0f).setDuration(dur).setInterpolator(DecelerateInterpolator(1.6f)).start()
+        }
+    }
+
     fun toggleCommandBar() = main.post { if (commandBar != null) hideCommandBarNow() else showCommandBarNow() }
     fun showCommandBar() = main.post { showCommandBarNow() }
     fun hideCommandBar() = main.post { hideCommandBarNow() }
@@ -715,6 +882,7 @@ class Overlay(private val svc: AgentService) {
     }
 
     private fun showCommandBarNow() {
+        hideQuickActionsNow()
         hideCommandBarNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
@@ -836,6 +1004,8 @@ class Overlay(private val svc: AgentService) {
     // ---- Confirm Card (Explicit Manual User Approval Only — E02) ----
 
     fun showConfirm(question: String, yes: String, no: String) = main.post {
+        islandDismissed = false
+        hideQuickActionsNow()
         hideConfirmNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val rtl = Words.hasArabic(question) || Strings.isRtl(svc.prefs.appLanguage)
@@ -957,6 +1127,9 @@ class Overlay(private val svc: AgentService) {
             val prev = pill.state
             pending = null
             lastChange = SystemClock.uptimeMillis()
+            if (it != prev && it != AgentState.IDLE && it != AgentState.WAKE) {
+                islandDismissed = false
+            }
             pill.show(it, null)
             updateKeepScreenOn(it)
             syncIslandVisibility()
@@ -1282,8 +1455,17 @@ class Overlay(private val svc: AgentService) {
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = dp(2f); strokeCap = Paint.Cap.ROUND }
         private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = GraphitePalette.TEXT; textSize = dp(13.5f); isFakeBoldText = true; textAlign = Paint.Align.RIGHT }
         private var downX = 0f; private var downY = 0f; private var startY = 0; private var downAt = 0L
-        private var dragged = false; private var swipedLeft = false
-        private val longPress = Runnable { if (!dragged && !swipedLeft) svc.endSession("pill long press") }
+        private var dragged = false; private var swipedLeft = false; private var swipedUp = false
+        private val longPress = Runnable {
+            if (!dragged && !swipedLeft && !swipedUp) {
+                hapticTick(this, strong = true)
+                if (svc.agent.busy || svc.agent.waiting) {
+                    svc.agent.stopTask(spoken = false)
+                } else {
+                    svc.agent.pillTapped()
+                }
+            }
+        }
 
         private fun textOf(st: AgentState, d: String?): String {
             if (st.labelRes == 0) return ""
@@ -1347,13 +1529,28 @@ class Overlay(private val svc: AgentService) {
             val r = dp(IslandGeometry.CORNER_DP)
             canvas.drawRoundRect(RectF(left, 0f, right, h), r, r, paint)
 
+            // Subtle breathing accent perimeter while actively listening, thinking, or acting.
+            if (state == AgentState.ACTING || state == AgentState.RECORDING || state == AgentState.LISTENING || state == AgentState.HEARING) {
+                val pulse = 0.25f + 0.35f * (0.5f + 0.5f * sin(SystemClock.uptimeMillis() / 360.0).toFloat())
+                ring.color = color
+                ring.strokeWidth = dp(1.25f)
+                ring.alpha = (pulse * 255).toInt()
+                canvas.drawRoundRect(RectF(left + dp(1f), dp(1f), right - dp(1f), h - dp(1f)), r, r, ring)
+                ring.strokeWidth = dp(2f)
+                ring.alpha = 255
+            }
+
             val rtl = Strings.isRtl(svc.prefs.appLanguage)
             val iconCx = if (rtl) right - dp(18f) else left + dp(18f)
             val cy = h / 2f
             if (state == AgentState.ACTING || state == AgentState.RECORDING) {
                 val stopCx = if (rtl) left + dp(18f) else right - dp(18f)
+                val pulseR = dp(6f) + dp(0.8f) * sin(SystemClock.uptimeMillis() / 220.0).toFloat()
                 paint.color = GraphitePalette.DANGER
-                canvas.drawRoundRect(RectF(stopCx - dp(6f), cy - dp(6f), stopCx + dp(6f), cy + dp(6f)), dp(2.5f), dp(2.5f), paint)
+                paint.alpha = 55
+                canvas.drawCircle(stopCx, cy, dp(11f), paint)
+                paint.alpha = 255
+                canvas.drawRoundRect(RectF(stopCx - pulseR, cy - pulseR, stopCx + pulseR, cy + pulseR), dp(2.5f), dp(2.5f), paint)
             }
             if (es < 1f && from != state) drawIcon(canvas, from, iconCx, cy, ((1f - es) * 255).toInt())
             drawIcon(canvas, state, iconCx, cy, if (from == state) 255 else (es * 255).toInt())
@@ -1401,13 +1598,14 @@ class Overlay(private val svc: AgentService) {
                     canvas.drawLine(cx, cy + dp(5.5f), cx, cy + dp(9f), ring)
                 }
                 AgentState.LISTENING, AgentState.FOLLOW_UP, AgentState.HEARING -> {
-                    val bw = dp(3.4f); val gap = dp(3.4f)
-                    val live = if (st == AgentState.HEARING) level else level * 0.35f
-                    val t = SystemClock.uptimeMillis() / 220.0
-                    for (i in -1..1) {
-                        val idle = if (st != AgentState.HEARING) dp(1.5f) * (1f + sin(t + i).toFloat()) else 0f
-                        val hgt = dp(7f) + idle + dp(14f) * live * (if (i == 0) 1f else 0.65f)
-                        val x = cx + i * (bw + gap)
+                    val bw = dp(2.6f); val gap = dp(2.4f)
+                    val live = if (st == AgentState.HEARING) level else level * 0.45f
+                    val t = SystemClock.uptimeMillis() / 190.0
+                    val weights = floatArrayOf(0.55f, 1.0f, 0.85f, 0.5f)
+                    for (idx in 0..3) {
+                        val idle = dp(1.8f) * (1f + sin(t + idx * 0.9).toFloat())
+                        val hgt = dp(5f) + idle + dp(12f) * live * weights[idx]
+                        val x = cx + (idx - 1.5f) * (bw + gap)
                         canvas.drawRoundRect(RectF(x - bw / 2, cy - hgt / 2, x + bw / 2, cy + hgt / 2), bw, bw, paint)
                     }
                 }
@@ -1416,10 +1614,11 @@ class Overlay(private val svc: AgentService) {
                     canvas.drawLine(cx - dp(8.5f), cy - dp(8.5f), cx + dp(8.5f), cy + dp(8.5f), ring)
                 }
                 AgentState.FINISHING -> {
-                    val step = (SystemClock.uptimeMillis() / 240) % 3
+                    val t = SystemClock.uptimeMillis() / 220.0
                     for (i in -1..1) {
-                        paint.alpha = if (i + 1 == step.toInt()) alpha else alpha / 3
-                        canvas.drawCircle(cx + i * dp(6.8f), cy, dp(2.5f), paint)
+                        val wave = 0.5f + 0.5f * sin(t + i * 0.9).toFloat()
+                        paint.alpha = (alpha * (0.35f + 0.65f * wave)).toInt()
+                        canvas.drawCircle(cx + i * dp(6.2f), cy - dp(1.8f) * wave, dp(2.3f), paint)
                     }
                     paint.alpha = alpha
                 }
@@ -1428,10 +1627,11 @@ class Overlay(private val svc: AgentService) {
                     canvas.drawPath(p, ring)
                 }
                 AgentState.THINKING -> {
-                    val step = (SystemClock.uptimeMillis() / 240) % 3
+                    val t = SystemClock.uptimeMillis() / 220.0
                     for (i in -1..1) {
-                        paint.alpha = if (i + 1 == step.toInt()) alpha else alpha / 3
-                        canvas.drawCircle(cx + i * dp(5.5f), cy, dp(2.3f), paint)
+                        val wave = 0.5f + 0.5f * sin(t + i * 0.9).toFloat()
+                        paint.alpha = (alpha * (0.35f + 0.65f * wave)).toInt()
+                        canvas.drawCircle(cx + i * dp(5.5f), cy - dp(1.6f) * wave, dp(2.2f), paint)
                     }
                     paint.alpha = alpha
                 }
@@ -1465,20 +1665,25 @@ class Overlay(private val svc: AgentService) {
                 MotionEvent.ACTION_DOWN -> {
                     if (SystemClock.uptimeMillis() < svc.ownTouchUntil) return false
                     downX = e.rawX; downY = e.rawY; startY = pillParams?.y ?: 0; downAt = SystemClock.uptimeMillis()
-                    dragged = false; swipedLeft = false
-                    postDelayed(longPress, 950)
+                    dragged = false; swipedLeft = false; swipedUp = false
+                    postDelayed(longPress, 520L)
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = downX - e.rawX
-                    val dy = abs(e.rawY - downY)
-                    if (!dragged && dx > dp(34f) && dx > dy * 1.4f) {
+                    val dxLeft = downX - e.rawX
+                    val dyDown = e.rawY - downY
+                    if (!dragged && !swipedUp && dxLeft > dp(34f) && dxLeft > abs(dyDown) * 1.4f) {
                         swipedLeft = true
                         removeCallbacks(longPress)
-                    } else if (!swipedLeft && dy > dp(10f)) {
+                    } else if (!swipedLeft && dyDown < -dp(28f) && abs(dyDown) >= abs(dxLeft) * 1.15f) {
+                        swipedUp = true
+                        removeCallbacks(longPress)
+                        translationY = dyDown * 0.45f
+                        alpha = (1f - abs(dyDown) / dp(80f)).coerceIn(0.25f, 1f)
+                    } else if (!swipedLeft && !swipedUp && abs(dyDown) > dp(14f)) {
                         dragged = true
                         removeCallbacks(longPress)
                         pillParams?.let {
-                            it.y = (startY + (e.rawY - downY)).toInt()
+                            it.y = (startY + dyDown).toInt()
                             wm.updateViewLayout(this, it)
                             canvasView.invalidate()
                         }
@@ -1486,12 +1691,37 @@ class Overlay(private val svc: AgentService) {
                 }
                 MotionEvent.ACTION_UP -> {
                     removeCallbacks(longPress)
-                    when {
-                        swipedLeft -> toggleCommandBar()
-                        !dragged && SystemClock.uptimeMillis() - downAt < 950 -> svc.agent.pillTapped()
+                    val dxLeft = downX - e.rawX
+                    val dyDown = e.rawY - downY
+                    val held = SystemClock.uptimeMillis() - downAt
+                    when (IslandGeometry.classifyGesture(dxLeft, dyDown, held, dp(28f), dp(34f), 520L)) {
+                        IslandGeometry.IslandGesture.SWIPE_UP -> {
+                            hapticTick(this, strong = false)
+                            val dur = if (GraphitePalette.isReducedMotion(context)) 0L else IslandGeometry.EXIT_MS
+                            animate().translationY(-dp(26f)).alpha(0f).setDuration(dur).withEndAction {
+                                islandDismissed = true
+                                syncIslandVisibility()
+                            }.start()
+                        }
+                        IslandGeometry.IslandGesture.SWIPE_LEFT -> {
+                            translationY = 0f; alpha = 1f
+                            toggleCommandBar()
+                        }
+                        IslandGeometry.IslandGesture.TAP -> {
+                            translationY = 0f; alpha = 1f
+                            hapticTick(this, strong = false)
+                            toggleQuickActions()
+                        }
+                        else -> {
+                            translationY = 0f; alpha = 1f
+                        }
                     }
                 }
-                MotionEvent.ACTION_CANCEL -> removeCallbacks(longPress)
+                MotionEvent.ACTION_CANCEL -> {
+                    removeCallbacks(longPress)
+                    translationY = 0f
+                    alpha = 1f
+                }
             }
             return true
         }

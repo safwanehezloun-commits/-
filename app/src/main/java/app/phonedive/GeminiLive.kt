@@ -73,6 +73,8 @@ class GeminiLiveClient(
 
     @Volatile private var ws: WebSocket? = null
     @Volatile private var sockId = 0
+    @Volatile private var activeModel = model
+    @Volatile private var fellBack = false
     @Volatile private var setupReady = false
     @Volatile private var closed = false
     private val pending = ArrayDeque<String>() // Messages that wait for the connection. Guarded by itself.
@@ -265,7 +267,7 @@ class GeminiLiveClient(
         connectStartedAt = SystemClock.uptimeMillis()
         val url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta." +
             "GenerativeService.BidiGenerateContent?key=$apiKey"
-        L.i(TAG, "live: connecting ($model)")
+        L.i(TAG, "live: connecting ($activeModel)")
         ws = Http.cloud.newWebSocket(Request.Builder().url(url).build(), Listener(id))
     }
 
@@ -323,10 +325,11 @@ class GeminiLiveClient(
         }
     }
 
-    private val reasoning = LiveReasoning.level(model, svc.prefs.geminiLiveReasoning)
+    private fun currentReasoning() = LiveReasoning.level(activeModel, svc.prefs.geminiLiveReasoning)
     private val quietAudio = java.io.ByteArrayOutputStream()
 
     private fun buildSetupFrame(): String {
+        val reasoning = currentReasoning()
         val behavior = if (reasoning == "MINIMAL") "BLOCKING" else "NON_BLOCKING"
         val sys = LivePrompt.systemInstruction(ModelPromptProfile.GEMINI_LIVE, svc.prefs.quietAfterActions, svc.prefs.languageMode, svc.prefs.yoloMode) +
             conversationContext().let { if (it.isEmpty()) "" else "\n\n$it" }
@@ -389,7 +392,7 @@ class GeminiLiveClient(
 
         val handle = resumptionHandle?.takeIf { SystemClock.uptimeMillis() - handleAt < HANDLE_MAX_AGE_MS }
         val setup = JSONObject()
-            .put("model", "models/$model")
+            .put("model", "models/$activeModel")
             .put("generationConfig", JSONObject()
                 .put("thinkingConfig", JSONObject().put("thinkingLevel", reasoning))
                 .put("responseModalities", JSONArray().put("AUDIO"))
@@ -430,7 +433,7 @@ class GeminiLiveClient(
             if (msg.has("setupComplete")) {
                 failures = 0
                 lastKeepAliveAt = now
-                L.i(TAG, "live: connected in ${now - connectStartedAt} ms ($model)")
+                L.i(TAG, "live: connected in ${now - connectStartedAt} ms ($activeModel)")
                 initAudioOut()
                 synchronized(pending) {
                     setupReady = true
@@ -548,7 +551,7 @@ class GeminiLiveClient(
             val status = sc.optString("interactionStatus")
             val utteranceEnded = sc.optBoolean("turnComplete", false)
             if (status == "IN_PROGRESS") { modelBusy = true; lastActivityAt = now }
-            val finished = LiveReasoning.finished(reasoning, status, utteranceEnded)
+            val finished = LiveReasoning.finished(currentReasoning(), status, utteranceEnded)
             if (utteranceEnded || finished) {
                 lastActivityAt = now
                 val heard = userTurn.toString().trim()
@@ -600,6 +603,20 @@ class GeminiLiveClient(
             if (detail.isEmpty() && !active) return
             L.w(TAG, "live: connection dropped: ${detail.ifEmpty { "closed by the server" }} (active=$active)")
             if (!active) return
+            val fallback = LiveFallbackPolicy.fallbackModel(activeModel, detail, fellBack)
+            if (fallback != null) {
+                activeModel = fallback
+                fellBack = true
+                failures = 0
+                resumptionHandle = null
+                val note = Strings.of(svc, svc.prefs).getString(R.string.live_fallback_fmt, fallback)
+                L.w(TAG, "live: auto-fallback to $fallback after: $detail")
+                main.post {
+                    if (!closed) onState(AgentState.THINKING, note)
+                }
+                scope.launch { delay(300L); if (!closed && ws == null) connect() }
+                return
+            }
             failures++
             if (failures <= MAX_RETRIES && !detail.contains("quota", true) && !detail.contains("credits", true) &&
                 !detail.contains("API key", true) && !detail.contains("not found", true)) {
@@ -780,14 +797,19 @@ class GeminiLiveClient(
                 }
                 "clear" -> { svc.overlay.clearMarks(); log += "cleared" }
                 else -> {
-                    val yolo = svc.prefs.yoloMode
-                    val risk = if (yolo) null else Safety.risk(cmd, currentObs, svc)
-                    if (risk != null && !confirmRisk(risk)) {
+                    val risk = Safety.risk(cmd, currentObs, svc)
+                    val isFinancialOrManual = risk != null && (
+                        risk.startsWith("!") ||
+                            CoreSafety.isFinancialAction(risk) ||
+                            CoreSafety.requiresManualApproval(risk)
+                    )
+                    val skipConfirm = svc.prefs.effectiveYolo(actionIsFinancialOrManual = isFinancialOrManual)
+                    if (!skipConfirm && risk != null && !confirmRisk(risk)) {
                         log += "${cmd.raw} -> THE USER DECLINED. Do not try this action again."
                         break
                     }
                     if (interrupted()) break
-                    val out = svc.executor.run(cmd, currentObs, allowSensitive = yolo || risk != null)
+                    val out = svc.executor.run(cmd, currentObs, allowSensitive = skipConfirm || risk != null)
                     if (out.ok && !interrupted()) recorder.did(cmd.raw)
                     log += "${cmd.raw} -> ${out.note}"
                     if (!out.ok || interrupted()) break
@@ -1006,5 +1028,20 @@ class GeminiLiveClient(
         private const val MAX_PENDING = 80
         private val SILENT_FRAME_PCM = Base64.encodeToString(ByteArray(3200), Base64.NO_WRAP)
         private val MARK_VERBS = setOf("point", "arrow", "box", "clear")
+    }
+}
+
+/** Pure JVM-testable auto-fallback policy from gemini-4-live to gemini-live-1 on quota/rate-limit errors. */
+object LiveFallbackPolicy {
+    const val PRIMARY_MODEL = "gemini-4-live"
+    const val FALLBACK_MODEL = "gemini-live-1"
+
+    fun fallbackModel(currentModel: String, errorDetail: String, alreadyFellBack: Boolean): String? {
+        if (alreadyFellBack || currentModel != PRIMARY_MODEL) return null
+        val d = errorDetail.lowercase()
+        val quotaLike = d.contains("quota") || d.contains("429") || d.contains("resource_exhausted") ||
+            d.contains("rate limit") || d.contains("credits") || d.contains("not found") ||
+            d.contains("exceeded") || d.contains("limit")
+        return if (quotaLike) FALLBACK_MODEL else null
     }
 }

@@ -60,7 +60,49 @@ class Agent(private val svc: AgentService) {
     @Volatile private var taskRunning = false
     private var pausedTaskText: String? = null
     private var lastTaskSummary: String = ""
+    private var lastRequestText: String? = null
     private val conversation = ConversationMemory()
+
+    fun clearConversationHistory() {
+        conversation.clear()
+        pausedTaskText = null
+        lastTaskSummary = ""
+        lastRequestText = null
+    }
+
+    private fun showRecoverableError(message: String, retryLive: Boolean = false) {
+        val kind = ErrorRecovery.classify(message)
+        when (kind) {
+            ErrorRecovery.ActionKind.FIX_SETTINGS -> {
+                svc.overlay.showErrorCard(message, uiRes.getString(R.string.btn_fix)) {
+                    svc.startActivity(
+                        android.content.Intent(svc, MainActivity::class.java)
+                            .putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    )
+                }
+            }
+            ErrorRecovery.ActionKind.FIX_PERMISSIONS -> {
+                svc.overlay.showErrorCard(message, uiRes.getString(R.string.btn_fix)) {
+                    svc.startActivity(
+                        android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:${svc.packageName}"),
+                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
+            ErrorRecovery.ActionKind.RETRY -> {
+                svc.overlay.showErrorCard(message, uiRes.getString(R.string.btn_retry)) {
+                    if (retryLive) {
+                        startLiveIfSelected()
+                    } else {
+                        lastRequestText?.let { handle(it) }
+                    }
+                }
+            }
+        }
+    }
 
     val busy get() = taskRunning && taskJob?.isActive == true
     val waiting get() = reply != null || choiceReply != null
@@ -99,14 +141,14 @@ class Agent(private val svc: AgentService) {
         }
         val onErrCb: (String) -> Unit = { err ->
             AgentService.recordFault(providerDisplayName(), err)
-            svc.overlay.agentText(err, 6000)
+            showRecoverableError(err, retryLive = true)
             svc.overlay.state(AgentState.IDLE)
             if (prefs.micMode == "wake") svc.armWakeIfEnabled()
         }
 
         if (isSkydive) {
             if (!prefs.skydiveSignedIn) {
-                svc.overlay.agentText(uiRes.getString(R.string.skydive_sign_in_required), 4500)
+                showRecoverableError(uiRes.getString(R.string.skydive_sign_in_required), retryLive = true)
                 return false
             }
             stopLive()
@@ -124,7 +166,7 @@ class Agent(private val svc: AgentService) {
         if (isOpenAI) {
             val key = prefs.openaiKey
             if (key.isNullOrBlank()) {
-                svc.overlay.agentText(uiRes.getString(R.string.err_add_openai_key), 4500)
+                showRecoverableError(uiRes.getString(R.string.err_add_openai_key), retryLive = true)
                 return false
             }
             stopLive()
@@ -149,7 +191,7 @@ class Agent(private val svc: AgentService) {
 
         val key = prefs.geminiKey
         if (key.isNullOrBlank()) {
-            svc.overlay.agentText(uiRes.getString(R.string.err_add_gemini_key), 4500)
+            showRecoverableError(uiRes.getString(R.string.err_add_gemini_key), retryLive = true)
             return false
         }
         stopLive()
@@ -323,6 +365,7 @@ class Agent(private val svc: AgentService) {
         }
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
+        lastRequestText = trimmed
         svc.overlay.hideAnswer()
         svc.overlay.hideCommandBar()
 
@@ -812,7 +855,7 @@ class Agent(private val svc: AgentService) {
                 "openrouter" -> uiRes.getString(R.string.err_add_openrouter_key)
                 else -> uiRes.getString(R.string.err_add_deepseek_key)
             }
-            svc.overlay.agentText(hint, 4500)
+            showRecoverableError(hint, retryLive = false)
             if (prefs.micMode == "wake" && svc.sessionOn) svc.armWakeIfEnabled()
             return
         }
@@ -878,7 +921,7 @@ class Agent(private val svc: AgentService) {
                 log("task failed: ${e.message}")
                 val msg = e.message ?: e.javaClass.simpleName
                 AgentService.recordFault(providerDisplayName(), msg)
-                svc.overlay.agentText(Prompt.problem(svc, userArabic, msg), 8000)
+                showRecoverableError(Prompt.problem(svc, userArabic, msg), retryLive = false)
             } finally {
                 // Mark NOT busy BEFORE updating pill or re-arming WakeWord (fixes pill stuck on WAITING & WakeWord not re-arming!).
                 if (current === task) current = null

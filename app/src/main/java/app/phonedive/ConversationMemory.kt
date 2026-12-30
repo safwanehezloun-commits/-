@@ -28,6 +28,12 @@ class ConversationMemory {
         while (turns.size > MAX_TURNS) turns.removeFirst()
     }
 
+    /** Clears all short-term conversation turns. */
+    @Synchronized
+    fun clear() {
+        turns.clear()
+    }
+
     /** The memory as prompt text, oldest first. Empty when there is nothing recent. */
     @Synchronized
     fun promptBlock(nowMs: Long = System.currentTimeMillis()): String {

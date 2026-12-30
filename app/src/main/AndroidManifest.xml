@@ -102,6 +102,16 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_phonedive"/>
         </receiver>
 
+        <!-- Large Quick-Listen Home Screen Widget (4x2) -->
+        <receiver android:name=".PhoneDiveLargeWidget" android:exported="true" android:label="@string/widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+                <action android:name="app.phonedive.LARGE_WIDGET_LISTEN"/>
+                <action android:name="app.phonedive.LARGE_WIDGET_TYPE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_phonedive_large"/>
+        </receiver>
+
         <!-- PhoneDive uses ONNX Runtime only on the phone. Do not start its Microsoft usage reporting. -->
         <provider android:name="ai.onnxruntime.TelemetryInitializer"
             android:authorities="${applicationId}.onnxruntime_telemetry_initializer"

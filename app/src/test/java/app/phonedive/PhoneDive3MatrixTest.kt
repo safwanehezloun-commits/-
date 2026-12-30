@@ -93,11 +93,13 @@ class PhoneDive3MatrixTest(
                 assertTrue("Expected $expected in $profile ($lang)", prompt.contains(expected))
                 if (flag) {
                     assertTrue("Expected Algerian Darija in $profile ($lang)", prompt.contains("Algerian Darija"))
+                    assertTrue("Expected French tech term hint in $profile ($lang)", prompt.contains("French tech terms"))
                 }
                 val skydive = SkydiveInstructions.build(720, 1280, languageMode = lang)
                 assertTrue("Expected $expected in Skydive ($lang)", skydive.contains(expected))
                 if (flag) {
                     assertTrue("Expected Algerian Darija in Skydive ($lang)", skydive.contains("Algerian Darija"))
+                    assertTrue("Expected French tech term hint in Skydive ($lang)", skydive.contains("French tech terms"))
                 }
             }
             "island_geometry" -> {
@@ -157,6 +159,45 @@ class PhoneDive3MatrixTest(
                         assertNotNull(dz)
                         assertEquals("ar-DZ", dz!!.bcp47)
                     }
+                    "island_gestures" -> {
+                        assertEquals(IslandGeometry.IslandGesture.TAP, IslandGeometry.classifyGesture(2f, -3f, 120L, 84f))
+                        assertEquals(IslandGeometry.IslandGesture.LONG_PRESS, IslandGeometry.classifyGesture(4f, 6f, 600L, 84f))
+                        assertEquals(IslandGeometry.IslandGesture.SWIPE_UP, IslandGeometry.classifyGesture(5f, -110f, 180L, 84f))
+                        assertEquals(IslandGeometry.IslandGesture.SWIPE_LEFT, IslandGeometry.classifyGesture(130f, 8f, 180L, 84f))
+                    }
+                    "live_fallback_policy" -> {
+                        assertEquals("gemini-live-1", LiveFallbackPolicy.fallbackModel("gemini-4-live", "429 RESOURCE_EXHAUSTED", false))
+                        assertEquals("gemini-live-1", LiveFallbackPolicy.fallbackModel("gemini-4-live", "Quota exceeded", false))
+                        assertEquals("gemini-live-1", LiveFallbackPolicy.fallbackModel("gemini-4-live", "Model not found", false))
+                        assertEquals(null, LiveFallbackPolicy.fallbackModel("gemini-4-live", "Invalid API key", false))
+                        assertEquals(null, LiveFallbackPolicy.fallbackModel("gemini-4-live", "429 quota", true))
+                        assertEquals(null, LiveFallbackPolicy.fallbackModel("gemini-live-1", "429 quota", false))
+                    }
+                    "error_recovery_classify" -> {
+                        assertEquals(ErrorRecovery.ActionKind.RETRY, ErrorRecovery.classify("Network timeout"))
+                        assertEquals(ErrorRecovery.ActionKind.RETRY, ErrorRecovery.classify("Connection dropped"))
+                        assertEquals(ErrorRecovery.ActionKind.FIX_SETTINGS, ErrorRecovery.classify("Invalid API key 401"))
+                        assertEquals(ErrorRecovery.ActionKind.FIX_SETTINGS, ErrorRecovery.classify("Please sign in again"))
+                        assertEquals(ErrorRecovery.ActionKind.FIX_PERMISSIONS, ErrorRecovery.classify("Missing microphone permission"))
+                        assertEquals(ErrorRecovery.ActionKind.FIX_PERMISSIONS, ErrorRecovery.classify("Enable accessibility service"))
+                    }
+                    "realme_readiness_status" -> {
+                        assertEquals(0, RealmeReadiness.Status(false, false, false, false).readyCount())
+                        assertFalse(RealmeReadiness.Status(false, false, false, false).allReady())
+                        assertEquals(2, RealmeReadiness.Status(true, true, false, false).readyCount())
+                        assertFalse(RealmeReadiness.Status(true, true, true, false).allReady())
+                        assertEquals(4, RealmeReadiness.Status(true, true, true, true).readyCount())
+                        assertTrue(RealmeReadiness.Status(true, true, true, true).allReady())
+                    }
+                    "conversation_memory_clear" -> {
+                        val mem = ConversationMemory()
+                        mem.record(ConversationTurn(userText = "hello", app = "settings", summary = "opened", agentMessage = "hi"))
+                        assertEquals(1, mem.size)
+                        assertTrue(mem.promptBlock().isNotBlank())
+                        mem.clear()
+                        assertEquals(0, mem.size)
+                        assertEquals("", mem.promptBlock())
+                    }
                     else -> error("Unknown behavior case: $key")
                 }
             }
@@ -195,6 +236,9 @@ class PhoneDive3MatrixTest(
                         assertTrue(ov.contains("showChoices"))
                         assertTrue(ov.contains("showErrorCard"))
                         assertTrue(ov.contains("syncIslandVisibility"))
+                        assertTrue(ov.contains("toggleQuickActions"))
+                        assertTrue(ov.contains("islandDismissed"))
+                        assertTrue(ov.contains("IslandGeometry.classifyGesture"))
                         assertFalse(ov.contains("h * 0.62f"))
                     }
                     "live_alerts_path_b" -> {
@@ -232,6 +276,8 @@ class PhoneDive3MatrixTest(
                         val rt = readSource("src/main/java/app/phonedive/OpenAIRealtime.kt")
                         assertTrue(gl.contains("choose_option"))
                         assertTrue(gl.contains("showChoices"))
+                        assertTrue(gl.contains("LiveFallbackPolicy"))
+                        assertTrue(gl.contains("effectiveYolo(actionIsFinancialOrManual"))
                         assertTrue(rt.contains("choose_option"))
                         assertTrue(rt.contains("showChoices"))
                     }
@@ -259,6 +305,51 @@ class PhoneDive3MatrixTest(
                         assertFalse(rt.contains("autoProceedSec"))
                         assertFalse(sd.contains("autoProceedSec"))
                         assertFalse(ag.contains("autoProceedSec"))
+                    }
+                    "large_quick_listen_widget" -> {
+                        val manifest = readSource("src/main/AndroidManifest.xml")
+                        val widget = readSource("src/main/java/app/phonedive/PhoneDiveLargeWidget.kt")
+                        val agentService = readSource("src/main/java/app/phonedive/AgentService.kt")
+                        assertTrue(manifest.contains("PhoneDiveLargeWidget"))
+                        assertTrue(manifest.contains("widget_phonedive_large"))
+                        assertTrue(widget.contains("ACTION_LISTEN"))
+                        assertTrue(widget.contains("ACTION_TYPE"))
+                        assertTrue(widget.contains("listenNow = true"))
+                        assertTrue(agentService.contains("PhoneDiveLargeWidget.updateAll(this)"))
+                        val allowedHex = setOf("#0F1115", "#171A20", "#262A32", "#E7E9ED", "#959BA6", "#8EA2C6", "#C9827A")
+                        val hexRegex = Regex("#[0-9A-Fa-f]{6}")
+                        for (path in listOf(
+                            "src/main/res/layout/widget_phonedive_large.xml",
+                            "src/main/res/drawable/widget_btn_primary.xml",
+                            "src/main/res/drawable/widget_btn_secondary.xml",
+                        )) {
+                            val xml = readSource(path)
+                            for (hex in hexRegex.findAll(xml).map { it.value.uppercase() }) {
+                                assertTrue("Off-palette color $hex in $path", hex in allowedHex)
+                            }
+                        }
+                    }
+                    "error_recovery_and_clear_history" -> {
+                        val ag = readSource("src/main/java/app/phonedive/Agent.kt")
+                        val main = readSource("src/main/java/app/phonedive/MainActivity.kt")
+                        assertTrue(ag.contains("showRecoverableError"))
+                        assertTrue(ag.contains("clearConversationHistory"))
+                        assertTrue(main.contains("EXTRA_OPEN_SETTINGS"))
+                        assertTrue(main.contains("btn_clear_history"))
+                        assertTrue(main.contains("readinessBox"))
+                    }
+                    "main_activity_split" -> {
+                        val pickers = readSource("src/main/java/app/phonedive/MainActivityPickers.kt")
+                        val readiness = readSource("src/main/java/app/phonedive/RealmeReadinessCard.kt")
+                        val main = readSource("src/main/java/app/phonedive/MainActivity.kt")
+                        assertTrue(pickers.contains("addOpenRouterModelPickers"))
+                        assertTrue(pickers.contains("addChatGptModelPickers"))
+                        assertTrue(readiness.contains("buildRealmeReadinessCard"))
+                        assertFalse(pickers.contains("Color.WHITE"))
+                        assertFalse(pickers.contains("CalmPalette"))
+                        assertFalse(readiness.contains("Color.WHITE"))
+                        assertFalse(readiness.contains("CalmPalette"))
+                        assertTrue("MainActivity should be split under 2500 lines", main.lines().size < 2500)
                     }
                     else -> error("Unknown contract: $key")
                 }
@@ -321,14 +412,23 @@ class PhoneDive3MatrixTest(
                 cases += arrayOf("island_geometry_$i", "island_geometry", 0, 0, "", false)
             }
 
-            // 5. E03/E08/Darja behavioral assertions (90 tests)
-            val behaviors = listOf("choice_parse", "confirm_decision_e08", "darija_language_preset")
-            for (i in 0 until 90) {
+            // 5. E03/E08/Darja/Island/LiveFallback/Recovery/Readiness/Memory behavioral assertions (240 tests)
+            val behaviors = listOf(
+                "choice_parse",
+                "confirm_decision_e08",
+                "darija_language_preset",
+                "island_gestures",
+                "live_fallback_policy",
+                "error_recovery_classify",
+                "realme_readiness_status",
+                "conversation_memory_clear",
+            )
+            for (i in 0 until 240) {
                 val b = behaviors[i % behaviors.size]
                 cases += arrayOf("behavior_${i}_$b", "behavior", 0, 0, b, false)
             }
 
-            // 6. PhoneDive 3.0 & realme P1 Pro 5G static contracts (220 tests)
+            // 6. PhoneDive 3.0 & realme P1 Pro 5G static contracts (280 tests)
             val contracts = listOf(
                 "header_toggles",
                 "hero_compact_e05",
@@ -341,13 +441,16 @@ class PhoneDive3MatrixTest(
                 "drawables_theme",
                 "prefs_v3",
                 "callers_no_autoproceed",
+                "large_quick_listen_widget",
+                "error_recovery_and_clear_history",
+                "main_activity_split",
             )
-            for (i in 0 until 220) {
+            for (i in 0 until 280) {
                 val name = contracts[i % contracts.size]
                 cases += arrayOf("contract_${i}_$name", "contract", 0, 0, name, false)
             }
 
-            // 7. EN/AR string parity + Sardina label verification (350 tests)
+            // 7. EN/AR string parity + Sardina label verification (450 tests)
             val keys = listOf(
                 "app_name", "service_name", "text_action_label", "hero_headline_ready",
                 "hero_headline_active", "header_lang_to_ar", "header_lang_to_en",
@@ -355,7 +458,10 @@ class PhoneDive3MatrixTest(
                 "label_appearance", "theme_dark", "theme_light", "hint_theme_dark",
                 "hint_theme_light", "quick_status_idle", "notif_listening_title",
                 "widget_ask_phonedive", "cd_overlay_answer_card", "cd_overlay_island",
-                "cd_overlay_island_listening", "cd_overlay_island_stop", "cd_overlay_choice_card",
+                "cd_overlay_island_listening", "cd_overlay_island_stop", "cd_island_quick_actions",
+                "island_action_pause", "island_action_resume", "island_action_type",
+                "island_action_stop", "island_action_hide", "live_fallback_fmt",
+                "cd_overlay_choice_card",
                 "cd_overlay_choice_item_fmt", "choice_other", "choice_cancelled",
                 "label_island_position", "island_pos_cutout", "island_pos_below", "island_pos_bottom",
                 "hint_island_cutout", "hint_island_below", "hint_island_bottom",
@@ -364,8 +470,13 @@ class PhoneDive3MatrixTest(
                 "btn_fix_realme_perms", "btn_start_diving", "btn_stop_session",
                 "btn_enable_controls", "confirm_say_yes_no", "btn_copy", "btn_speak",
                 "btn_send", "btn_cancel", "action_done", "action_settings", "label_app_language",
+                "btn_retry", "btn_fix", "btn_clear_history", "toast_history_cleared",
+                "realme_readiness_title", "realme_readiness_fmt", "realme_chip_access",
+                "realme_chip_mic", "realme_chip_battery", "realme_chip_alerts",
+                "widget_large_label", "widget_large_subtitle_ready", "widget_large_subtitle_active",
+                "widget_large_btn_listen", "widget_large_btn_stop", "widget_large_btn_type",
             )
-            for (i in 0 until 350) {
+            for (i in 0 until 450) {
                 val k = keys[i % keys.size]
                 cases += arrayOf("string_parity_${i}_$k", "string_parity", 0, 0, k, false)
             }

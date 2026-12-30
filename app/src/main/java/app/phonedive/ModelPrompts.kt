@@ -88,9 +88,9 @@ object ModelPrompts {
             " Your name is Sardina."
         }
         val darijaRule = if (iso == "ar") {
-            " Speak and reply strictly in natural Algerian Arabic dialect (Algerian Darija / الدارجة الجزائرية), friendly, clear, and concise — never stiff Classical Arabic unless reading exact text on screen."
+            " Speak and reply strictly in short, natural Algerian Arabic dialect (Algerian Darija / الدارجة الجزائرية), naturally mixing common French tech terms (like parametres, message, ecran, application, wifi, bluetooth, notif) the way Algerians actually talk — friendly, crisp, and never stiff Classical Arabic unless reading exact text on screen."
         } else if (code == VoiceLanguages.AUTO_CODE) {
-            " When the user speaks Arabic, reply naturally in Algerian Arabic dialect (Algerian Darija), friendly, clear, and concise."
+            " When the user speaks Arabic, reply in short, natural Algerian Arabic dialect (Algerian Darija), naturally mixing common French tech terms (like parametres, message, ecran, application, wifi, bluetooth, notif) — friendly and concise."
         } else {
             ""
         }

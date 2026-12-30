@@ -806,8 +806,8 @@ object SkydiveInstructions {
         val norm = VoiceLanguages.normalize(languageMode)
         val iso = VoiceLanguages.iso639Code(norm)
         val langHint = when {
-            norm == "auto" -> " Reply in the exact language the owner speaks (if Arabic, use natural Algerian Arabic dialect / Darija; never mix languages in one reply)."
-            iso == "ar" -> " Reply naturally in Algerian Arabic dialect (Algerian Darija / الدارجة الجزائرية), friendly and concise."
+            norm == "auto" -> " Reply in the exact language the owner speaks (if Arabic, use short natural Algerian Arabic dialect / Darija, mixing common French tech terms like parametres, message, ecran, wifi, notif)."
+            iso == "ar" -> " Reply in short, natural Algerian Arabic dialect (Algerian Darija / الدارجة الجزائرية), mixing common French tech terms naturally (like parametres, message, ecran, application, wifi, notif)."
             norm == "en" -> ""
             else -> " Reply in ${VoiceLanguages.englishName(norm)}."
         }
