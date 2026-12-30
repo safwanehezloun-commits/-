@@ -45,6 +45,7 @@ class Agent(private val svc: AgentService) {
     private var turnJob: Deferred<End>? = null
     private var current: Task? = null
     private var reply: CompletableDeferred<String>? = null
+    private var choiceReply: CompletableDeferred<String?>? = null
     private var lastScroll: String? = null
     private var prefetch: Deferred<Observation>? = null
     private var lastUserTouch = 0L
@@ -62,8 +63,8 @@ class Agent(private val svc: AgentService) {
     private val conversation = ConversationMemory()
 
     val busy get() = taskRunning && taskJob?.isActive == true
-    val waiting get() = reply != null
-    var userArabic = svc.prefs.languageMode == "ar"
+    val waiting get() = reply != null || choiceReply != null
+    var userArabic = svc.prefs.languageMode == "ar" || svc.prefs.languageMode == "ar-DZ"
         private set
     private val uiRes get() = Strings.of(svc, prefs)
 
@@ -211,6 +212,7 @@ class Agent(private val svc: AgentService) {
         earlyOpenName = null
         earlyOpened = null
         reply?.let { it.complete(text); return }
+        choiceReply?.let { it.complete(text); return }
 
         val task = current
         if (busy && task != null) {
@@ -315,7 +317,7 @@ class Agent(private val svc: AgentService) {
     fun handle(text: String) {
         if (!svc.sessionOn) return
         userArabic = when (prefs.languageMode) {
-            "ar" -> true
+            "ar", "ar-DZ" -> true
             "en" -> false
             else -> Words.hasArabic(text)
         }
@@ -460,14 +462,16 @@ class Agent(private val svc: AgentService) {
     }
 
     fun stopTask(spoken: Boolean) {
-        val wasBusy = busy || reply != null
+        val wasBusy = busy || reply != null || choiceReply != null
         clearQueue()
         taskRunning = false
         reply?.cancel(); reply = null
+        choiceReply?.complete(null); choiceReply = null
         taskJob?.cancel(CancellationException("stop"))
         liveClient?.stopPlayback()
         svc.voice.quiet()
         svc.overlay.hideConfirm()
+        svc.overlay.hideChoices()
         svc.overlay.clearMarks()
         if (prefs.micMode == "wake" && svc.sessionOn) {
             svc.voice.stop()
@@ -1129,6 +1133,23 @@ class Agent(private val svc: AgentService) {
                 task.log += "asked ${Observation.quote(q)}"
                 return End.CONTINUE
             }
+            "choose" -> {
+                val q = cmd.text ?: return null
+                val options = cmd.extra?.split("\u001F")?.map { it.trim() }?.filter { it.isNotEmpty() }?.take(6).orEmpty()
+                if (options.isEmpty()) {
+                    val answer = askUser(q, confirm = false) ?: return End.STOPPED
+                    task.added += "Reply to \"$q\": $answer"
+                    return End.CONTINUE
+                }
+                task.lastAgentMessage = q
+                val picked = askChoice(ChoicePrompt(q, options)) ?: run {
+                    svc.overlay.agentText(uiRes.getString(R.string.choice_cancelled), 1800)
+                    return End.STOPPED
+                }
+                task.added += "User chose: $picked"
+                task.log += "choose ${Observation.quote(q)} -> ${Observation.quote(picked)}"
+                return End.CONTINUE
+            }
             "confirm" -> {
                 val what = cmd.text ?: return null
                 val isFinancialOrManual = CoreSafety.isFinancialAction(what) || CoreSafety.requiresManualApproval(what)
@@ -1307,12 +1328,54 @@ class Agent(private val svc: AgentService) {
         }
     }
 
+    private suspend fun askChoice(choice: ChoicePrompt): String? {
+        svc.overlay.state(AgentState.WAITING)
+        val box = CompletableDeferred<String?>()
+        choiceReply = box
+        val timeoutMs = prefs.askTimeoutSec.coerceIn(15, 120) * 1000L
+        svc.overlay.showChoices(
+            choice = choice,
+            onSelect = { _, opt -> box.complete(opt) },
+            onOther = { box.complete(null) },
+        )
+        svc.wake.stop()
+        try {
+            svc.voice.say(choice.question) {
+                if (choiceReply === box && prefs.micMode != "type") svc.voice.start(oneShot = false)
+            }
+            val raw = withTimeoutOrNull(timeoutMs) { box.await() } ?: return null
+            if (raw in choice.options) return raw
+            return matchSpokenOption(raw, choice.options) ?: raw.takeIf { it.isNotBlank() }
+        } finally {
+            if (choiceReply === box) {
+                choiceReply = null
+                if (prefs.micMode != "live") svc.voice.stop()
+                svc.overlay.hideChoices()
+            }
+        }
+    }
+
+    private fun matchSpokenOption(spoken: String, options: List<String>): String? {
+        val clean = spoken.trim().lowercase()
+        val numberIdx = when {
+            clean in setOf("1", "one", "first", "واحد", "الأول", "الاول", "أول", "اول") -> 0
+            clean in setOf("2", "two", "second", "اثنين", "اثنان", "زوج", "الثاني", "ثاني") -> 1
+            clean in setOf("3", "three", "third", "ثلاثة", "ثلاثه", "تلاتة", "الثالث", "ثالث") -> 2
+            clean in setOf("4", "four", "fourth", "أربعة", "اربعة", "رابعة", "الرابع", "رابع") -> 3
+            clean in setOf("5", "five", "fifth", "خمسة", "خمسه", "الخامس", "خامس") -> 4
+            clean in setOf("6", "six", "sixth", "ستة", "سته", "السادس", "سادس") -> 5
+            else -> -1
+        }
+        if (numberIdx in options.indices) return options[numberIdx]
+        return options.firstOrNull { it.lowercase() == clean || it.lowercase().contains(clean) }
+    }
+
     private suspend fun confirmWithUser(question: String): ConfirmOutcome {
         val answer = askUser(question, confirm = true) ?: return ConfirmOutcome.DECLINED
-        return when (Words.yesNo(answer)) {
-            true -> ConfirmOutcome.APPROVED
-            false -> ConfirmOutcome.DECLINED
-            null -> ConfirmOutcome.STEERED(answer) // e.g. "كم سعرها؟" or "لا، اختار غيرها" -> continues hands-free!
+        return when (Words.confirmDecision(answer)) {
+            Words.ConfirmDecision.APPROVE -> ConfirmOutcome.APPROVED
+            Words.ConfirmDecision.DECLINE -> ConfirmOutcome.DECLINED
+            Words.ConfirmDecision.STEER -> ConfirmOutcome.STEERED(answer) // e.g. "كم سعرها؟" or "لا، اختار غيرها" -> never executes pending action!
         }
     }
 

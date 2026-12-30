@@ -127,4 +127,37 @@ object Words {
     ).map(::norm).toSet()
 
     fun isResume(text: String) = norm(text) in resume
+
+    /** Outcome of classifying a spoken/typed reply to a confirmation card (E08). */
+    enum class ConfirmDecision { APPROVE, DECLINE, STEER }
+
+    private val steerHints = setOf(
+        "بدل", "غير", "غيرها", "غيرو", "اختار", "اختر", "اخرى", "ثانيه", "ثاني",
+        "بدلها", "خلي", "شوف", "افتح", "ابحث", "زيد", "نقص", "رجع", "واش", "شحال", "كم", "علاش",
+        "instead", "other", "another", "different", "change", "pick", "choose", "switch",
+        "replace", "edit", "modify", "what", "how", "why", "check", "open",
+        "autre", "change", "changer", "choisis", "choisir", "plutot", "combien", "regarde",
+    ).map(::norm).toSet()
+
+    /**
+     * E08 safe confirmation reply classifier:
+     * - Exact explicit approval -> [ConfirmDecision.APPROVE]
+     * - Short/plain refusal (e.g. "لا", "لا ترسل", "ماشي موافق", "no", "non") -> [ConfirmDecision.DECLINE]
+     * - Longer phrase starting with a refusal that gives a new direction (e.g. "لا، اختار غيرها")
+     *   -> [ConfirmDecision.STEER] (NEVER executes the pending action!)
+     */
+    fun confirmDecision(text: String): ConfirmDecision {
+        val t = norm(text)
+        if (t.isEmpty()) return ConfirmDecision.STEER
+        val words = t.split(' ')
+        if (t in no) return ConfirmDecision.DECLINE
+        val hasSteerHint = words.any { it in steerHints }
+        val hasNeg = words.any { it in hardNegators }
+        if (hasNeg && words.size >= 3 && hasSteerHint) return ConfirmDecision.STEER
+        return when (yesNo(t)) {
+            true -> ConfirmDecision.APPROVE
+            false -> ConfirmDecision.DECLINE
+            null -> ConfirmDecision.STEER
+        }
+    }
 }

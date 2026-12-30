@@ -25,6 +25,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -61,6 +62,65 @@ enum class AgentState(val color: Int, val labelRes: Int) {
 }
 
 /**
+ * Pure JVM-testable Floating Island geometry for realme P1 Pro 5G punch-hole DisplayCutout
+ * and PhoneDive 3.0 Section 2/3 specs.
+ */
+object IslandGeometry {
+    const val HEIGHT_DP = 36f
+    const val CORNER_DP = 18f
+    const val TOP_MARGIN_DP = 6f
+    const val CARD_GAP_DP = 8f
+    const val ENTER_MS = 180L
+    const val EXIT_MS = 140L
+    const val MORPH_MS = 160L
+    const val ISLAND_BG = 0xFF000000.toInt()
+    const val CARD_CORNER_DP = 22f
+    const val ERROR_CORNER_DP = 18f
+
+    /** Target width in dp for each island state (0f = hidden when idle/wake). */
+    fun widthDp(state: AgentState): Float = when (state) {
+        AgentState.IDLE, AgentState.WAKE -> 0f
+        AgentState.LISTENING, AgentState.FOLLOW_UP, AgentState.HEARING -> 200f
+        AgentState.THINKING, AgentState.FINISHING, AgentState.WAITING, AgentState.DONE -> 180f
+        AgentState.ACTING, AgentState.RECORDING -> 260f
+    }
+
+    /** Computes the Floating Island top Y coordinate in px based on user position preference & DisplayCutout. */
+    fun anchorY(position: String, screenH: Int, cutoutTopPx: Int, cutoutBottomPx: Int, density: Float): Int {
+        val hPx = (HEIGHT_DP * density).toInt()
+        val topMargin = (TOP_MARGIN_DP * density).toInt()
+        val gap = (CARD_GAP_DP * density).toInt()
+        return when (position) {
+            "below" -> {
+                val base = if (cutoutBottomPx > 0) cutoutBottomPx else topMargin + hPx
+                (base + gap).coerceAtMost((screenH - hPx - gap).coerceAtLeast(0))
+            }
+            "bottom" -> (screenH - hPx - (72f * density).toInt()).coerceAtLeast(topMargin)
+            else -> { // "cutout": center vertically around the realme P1 Pro 5G front camera cutout
+                if (cutoutBottomPx > cutoutTopPx) {
+                    val cutoutCenter = (cutoutTopPx + cutoutBottomPx) / 2
+                    (cutoutCenter - hPx / 2).coerceAtLeast(topMargin / 2)
+                } else {
+                    topMargin
+                }
+            }
+        }
+    }
+
+    /** Computes the top Y anchor for cards (Answer / Choice / Error) positioned 8dp below the island. */
+    fun cardTopY(position: String, screenH: Int, cutoutTopPx: Int, cutoutBottomPx: Int, density: Float): Int {
+        val islandY = anchorY(position, screenH, cutoutTopPx, cutoutBottomPx, density)
+        val hPx = (HEIGHT_DP * density).toInt()
+        val gap = (CARD_GAP_DP * density).toInt()
+        return if (position == "bottom") {
+            (cutoutBottomPx.takeIf { it > 0 } ?: (TOP_MARGIN_DP * density).toInt()) + gap
+        } else {
+            (islandY + hPx + gap).coerceAtMost((screenH / 2).coerceAtLeast(gap))
+        }
+    }
+}
+
+/**
  * Skydive-grade accessibility overlay suite (zero "draw over other apps" permission needed):
  * 1. Full-screen touch-transparent Canvas: expressive edge-flipping cursor, tap ripples, rings, boxes, arrows,
  *    contrast-rimmed vector ink strokes, status bubble, and silky-smooth non-resizing capsule pill.
@@ -83,8 +143,70 @@ class Overlay(private val svc: AgentService) {
     private var confirmAnimator: ValueAnimator? = null
     private var confirmTick: Runnable? = null
     private var answerCard: View? = null
+    private var choiceCard: View? = null
+    private var errorCard: View? = null
     private var commandBar: View? = null
     private var endPill: View? = null
+
+    /** Reads the active top DisplayCutout bounds (e.g., realme P1 Pro 5G punch-hole camera). */
+    private fun cutoutBounds(): Rect? {
+        val insets = runCatching {
+            wm.currentWindowMetrics.windowInsets.displayCutout
+        }.getOrNull() ?: runCatching {
+            canvasView.rootWindowInsets?.displayCutout
+        }.getOrNull() ?: return null
+        val rects = insets.boundingRects
+        return rects.minByOrNull { it.top } ?: Rect(0, 0, 0, insets.safeInsetTop)
+    }
+
+    private fun currentIslandY(screenH: Int): Int {
+        val cut = cutoutBounds()
+        return IslandGeometry.anchorY(
+            position = svc.prefs.islandPosition,
+            screenH = screenH,
+            cutoutTopPx = cut?.top ?: 0,
+            cutoutBottomPx = cut?.bottom ?: 0,
+            density = density,
+        )
+    }
+
+    private fun currentCardTopY(screenH: Int): Int {
+        val cut = cutoutBounds()
+        return IslandGeometry.cardTopY(
+            position = svc.prefs.islandPosition,
+            screenH = screenH,
+            cutoutTopPx = cut?.top ?: 0,
+            cutoutBottomPx = cut?.bottom ?: 0,
+            density = density,
+        )
+    }
+
+    /** Enforces PhoneDive 3.0 E10: single visible agent surface at all times. */
+    private fun syncIslandVisibility() {
+        if (!shown) return
+        val cardOpen = answerCard != null || choiceCard != null || confirmCard != null || errorCard != null
+        val shouldShow = !cardOpen && IslandGeometry.widthDp(pill.state) > 0f
+        pill.visibility = if (shouldShow) View.VISIBLE else View.INVISIBLE
+        if (shouldShow) {
+            pillParams?.let { p ->
+                val (_, sh) = svc.screen.size()
+                val newY = currentIslandY(sh)
+                if (p.y != newY) {
+                    p.y = newY
+                    runCatching { wm.updateViewLayout(pill, p) }
+                }
+            }
+        }
+        canvasView.invalidate()
+    }
+
+    fun refreshIslandLayout() = main.post { syncIslandVisibility() }
+
+    private fun hapticTick(view: View? = null, strong: Boolean = false) {
+        val target = view ?: pill
+        val code = if (strong) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CLOCK_TICK
+        runCatching { target.performHapticFeedback(code) }
+    }
 
     fun show() {
         if (shown) return
@@ -92,7 +214,7 @@ class Overlay(private val svc: AgentService) {
         dismissEndPill()
         canvasView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         pill.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        pill.contentDescription = Strings.of(svc, svc.prefs).getString(R.string.cd_overlay_pill)
+        pill.contentDescription = Strings.of(svc, svc.prefs).getString(R.string.cd_overlay_island)
         val full = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -107,19 +229,20 @@ class Overlay(private val svc: AgentService) {
         wm.addView(canvasView, full)
         val (_, h) = svc.screen.size()
         pillParams = WindowManager.LayoutParams(
-            dp(PILL_H + 12f).toInt(), dp(PILL_H).toInt(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            dp(260f).toInt(), dp(IslandGeometry.HEIGHT_DP).toInt(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = dp(10f).toInt()
-            y = (h * 0.62f).toInt()
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = currentIslandY(h)
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             setFitInsetsTypes(0)
-            title = "PhoneDive pill"
+            title = "PhoneDive island"
         }
         wm.addView(pill, pillParams)
+        syncIslandVisibility()
     }
 
     fun hide() {
@@ -129,6 +252,8 @@ class Overlay(private val svc: AgentService) {
         runCatching { wm.removeView(pill) }
         hideConfirm()
         hideAnswer()
+        hideChoices()
+        hideErrorCard()
         hideCommandBar()
         canvasView.reset()
     }
@@ -181,20 +306,23 @@ class Overlay(private val svc: AgentService) {
     @SuppressLint("ClickableViewAccessibility")
     fun showAnswer(text: String, anchorBounds: Rect? = null, onFollowUp: (String) -> Unit) = main.post {
         hideAnswerNow()
+        hideChoicesNow()
+        hideErrorCardNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val uiRtl = Strings.isRtl(svc.prefs.appLanguage)
         val textRtl = Words.hasArabic(text)
+        val scale = svc.prefs.textScaleFactor()
         val (sw, sh) = svc.screen.size()
         val box = LinearLayout(svc).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             contentDescription = uiRes.getString(R.string.cd_overlay_answer_card)
             orientation = LinearLayout.VERTICAL
-            val pad = dp(14f).toInt()
+            val pad = dp(16f).toInt()
             setPadding(pad, dp(10f).toInt(), pad, pad)
             background = GradientDrawable().apply {
-                setColor(GraphitePalette.CARD)
-                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), GraphitePalette.BORDER)
-                cornerRadius = dp(GraphitePalette.CORNER_RADIUS_DP)
+                setColor(AppTheme.card)
+                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), AppTheme.border)
+                cornerRadius = dp(IslandGeometry.CARD_CORNER_DP)
             }
             layoutDirection = if (uiRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
@@ -250,8 +378,8 @@ class Overlay(private val svc: AgentService) {
             isVerticalScrollBarEnabled = true
             addView(TextView(svc).apply {
                 this.text = text
-                textSize = 16f
-                setTextColor(GraphitePalette.TEXT)
+                textSize = 16f * scale
+                setTextColor(AppTheme.text)
                 setLineSpacing(dp(3f), 1f)
                 setPadding(0, dp(8f).toInt(), 0, dp(8f).toInt())
                 textDirection = if (textRtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
@@ -313,8 +441,9 @@ class Overlay(private val svc: AgentService) {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = if (placeAtTop) dp(72f).toInt() else (sh * 0.70f).toInt()
+            y = currentCardTopY(sh)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             title = "PhoneDive answer"
         }
         input.setOnTouchListener { _, ev ->
@@ -326,25 +455,39 @@ class Overlay(private val svc: AgentService) {
             false
         }
 
-        // Drag header to reposition anywhere vertically.
+        // Swipe up on header to dismiss, or drag vertically to reposition.
         var startY = 0; var downY = 0f
         header.setOnTouchListener { _, ev ->
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downY = ev.rawY; startY = params.y; true }
                 MotionEvent.ACTION_MOVE -> {
-                    params.y = (startY + (ev.rawY - downY)).toInt().coerceIn(dp(40f).toInt(), sh - dp(160f).toInt())
+                    params.y = (startY + (ev.rawY - downY)).toInt().coerceIn(dp(24f).toInt(), sh - dp(160f).toInt())
                     runCatching { wm.updateViewLayout(box, params) }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (ev.rawY - downY < -dp(64f)) { hideAnswer() }
                     true
                 }
                 else -> false
             }
         }
-        runCatching { wm.addView(box, params); answerCard = box }
+        runCatching {
+            wm.addView(box, params)
+            answerCard = box
+            syncIslandVisibility()
+            if (!GraphitePalette.isReducedMotion(svc)) {
+                box.alpha = 0f
+                box.translationY = -dp(16f)
+                box.animate().alpha(1f).translationY(0f).setDuration(IslandGeometry.ENTER_MS).start()
+            }
+        }
     }
 
     private fun hideAnswerNow() {
         answerCard?.let { runCatching { wm.removeView(it) } }
         answerCard = null
+        syncIslandVisibility()
     }
 
     fun hideAnswer() = main.post { hideAnswerNow() }
@@ -355,6 +498,210 @@ class Overlay(private val svc: AgentService) {
         hideAnswerNow()
         open
     }
+
+    // ---- Multi-Option Choice Card (E03 / PhoneDive 3.0 Section 4) ----
+
+    fun showChoices(choice: ChoicePrompt, onSelect: (Int, String) -> Unit, onOther: () -> Unit) = main.post {
+        hideChoicesNow()
+        hideAnswerNow()
+        hideErrorCardNow()
+        val uiRes = Strings.of(svc, svc.prefs)
+        val rtl = Words.hasArabic(choice.question) || Strings.isRtl(svc.prefs.appLanguage)
+        val scale = svc.prefs.textScaleFactor()
+        val (sw, sh) = svc.screen.size()
+        val options = choice.options.take(6)
+        val total = options.size
+
+        val box = LinearLayout(svc).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = uiRes.getString(R.string.cd_overlay_choice_card)
+            orientation = LinearLayout.VERTICAL
+            val pad = dp(12f).toInt()
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable().apply {
+                setColor(AppTheme.card)
+                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), AppTheme.border)
+                cornerRadius = dp(IslandGeometry.CARD_CORNER_DP)
+            }
+            layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        }
+
+        val headerRow = LinearLayout(svc).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        headerRow.addView(TextView(svc).apply {
+            text = choice.question
+            textSize = 15f * scale
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(AppTheme.text)
+            textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        headerRow.addView(TextView(svc).apply {
+            text = "✕"
+            contentDescription = uiRes.getString(R.string.cd_overlay_close)
+            minWidth = dp(48f).toInt()
+            minHeight = dp(48f).toInt()
+            gravity = Gravity.CENTER
+            textSize = 15f
+            setTextColor(AppTheme.textSecondary)
+            setOnClickListener { hideChoices(); onOther() }
+        })
+        box.addView(headerRow)
+
+        val maxChoiceH = (sh * 0.60f).toInt().coerceAtLeast(dp(160f).toInt())
+        val scroll = object : ScrollView(svc) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(maxChoiceH, View.MeasureSpec.AT_MOST))
+            }
+        }
+        val list = LinearLayout(svc).apply { orientation = LinearLayout.VERTICAL }
+        var picked = false
+        options.forEachIndexed { idx, opt ->
+            val btn = TextView(svc).apply {
+                text = "${idx + 1}. $opt"
+                contentDescription = uiRes.getString(R.string.cd_overlay_choice_item_fmt, idx + 1, total, opt)
+                textSize = 15f * scale
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(AppTheme.text)
+                minHeight = dp(48f).toInt()
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14f).toInt(), dp(10f).toInt(), dp(14f).toInt(), dp(10f).toInt())
+                textDirection = if (Words.hasArabic(opt)) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+                background = GradientDrawable().apply {
+                    setColor(AppTheme.bg)
+                    setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), AppTheme.border)
+                    cornerRadius = dp(14f)
+                }
+                setOnClickListener {
+                    if (picked) return@setOnClickListener
+                    picked = true
+                    alpha = 0.55f
+                    hapticTick(this, strong = false)
+                    hideChoices()
+                    onSelect(idx + 1, opt)
+                }
+            }
+            list.addView(btn, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f).toInt() })
+        }
+        val otherBtn = TextView(svc).apply {
+            text = uiRes.getString(R.string.choice_other)
+            textSize = 14f * scale
+            setTextColor(AppTheme.accent)
+            minHeight = dp(48f).toInt()
+            gravity = Gravity.CENTER
+            setPadding(dp(12f).toInt(), dp(8f).toInt(), dp(12f).toInt(), dp(8f).toInt())
+            background = GradientDrawable().apply {
+                setColor(AppTheme.bg)
+                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), AppTheme.accent)
+                cornerRadius = dp(14f)
+            }
+            setOnClickListener {
+                if (picked) return@setOnClickListener
+                picked = true
+                hapticTick(this, strong = false)
+                hideChoices()
+                onOther()
+            }
+        }
+        list.addView(otherBtn, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8f).toInt() })
+        scroll.addView(list)
+        box.addView(scroll, LinearLayout.LayoutParams(-1, -2))
+
+        val lp = WindowManager.LayoutParams(
+            (sw * 0.92f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = currentCardTopY(sh)
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            title = "PhoneDive choices"
+        }
+        runCatching {
+            wm.addView(box, lp)
+            choiceCard = box
+            syncIslandVisibility()
+        }
+    }
+
+    private fun hideChoicesNow() {
+        choiceCard?.let { runCatching { wm.removeView(it) } }
+        choiceCard = null
+        syncIslandVisibility()
+    }
+
+    fun hideChoices() = main.post { hideChoicesNow() }
+
+    // ---- Compact Error Card (PhoneDive 3.0 Section 3) ----
+
+    fun showErrorCard(message: String, actionLabel: String, onAction: () -> Unit) = main.post {
+        hideErrorCardNow()
+        hideAnswerNow()
+        hideChoicesNow()
+        val uiRes = Strings.of(svc, svc.prefs)
+        val rtl = Words.hasArabic(message) || Strings.isRtl(svc.prefs.appLanguage)
+        val scale = svc.prefs.textScaleFactor()
+        val (sw, sh) = svc.screen.size()
+        val box = LinearLayout(svc).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val pad = dp(14f).toInt()
+            setPadding(pad, pad, pad, pad)
+            background = GradientDrawable().apply {
+                setColor(AppTheme.card)
+                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), AppTheme.danger)
+                cornerRadius = dp(IslandGeometry.ERROR_CORNER_DP)
+            }
+            layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        }
+        box.addView(TextView(svc).apply {
+            text = message
+            textSize = 14f * scale
+            setTextColor(AppTheme.text)
+            textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8f).toInt() })
+        box.addView(TextView(svc).apply {
+            text = actionLabel
+            textSize = 13.5f * scale
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(AppTheme.onAccent)
+            minHeight = dp(48f).toInt()
+            gravity = Gravity.CENTER
+            setPadding(dp(12f).toInt(), dp(6f).toInt(), dp(12f).toInt(), dp(6f).toInt())
+            background = GradientDrawable().apply {
+                setColor(AppTheme.danger)
+                cornerRadius = dp(12f)
+            }
+            setOnClickListener { hideErrorCard(); onAction() }
+        })
+        val lp = WindowManager.LayoutParams(
+            (sw * 0.92f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = currentCardTopY(sh)
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            title = "PhoneDive error"
+        }
+        runCatching {
+            wm.addView(box, lp)
+            errorCard = box
+            hapticTick(box, strong = true)
+            syncIslandVisibility()
+        }
+    }
+
+    private fun hideErrorCardNow() {
+        errorCard?.let { runCatching { wm.removeView(it) } }
+        errorCard = null
+        syncIslandVisibility()
+    }
+
+    fun hideErrorCard() = main.post { hideErrorCardNow() }
 
     // ---- Inline Command & Mic-Mode Bar (swipe pill left OR tap pill in Silent Type mode) ----
 
@@ -543,13 +890,19 @@ class Overlay(private val svc: AgentService) {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(120f).toInt(); title = "PhoneDive confirm" }
-        runCatching { wm.addView(box, p); confirmCard = box }
+        runCatching {
+            wm.addView(box, p)
+            confirmCard = box
+            hapticTick(box, strong = true)
+            syncIslandVisibility()
+        }
     }
 
     private fun hideConfirmNow() {
         confirmAnimator?.cancel(); confirmAnimator = null
         confirmTick?.let { main.removeCallbacks(it) }; confirmTick = null
         confirmCard?.let { runCatching { wm.removeView(it) } }; confirmCard = null
+        syncIslandVisibility()
     }
 
     fun hideConfirm() = main.post { hideConfirmNow() }
@@ -601,10 +954,20 @@ class Overlay(private val svc: AgentService) {
     private var pending: AgentState? = null
     private val applyPending = Runnable {
         pending?.let {
+            val prev = pill.state
             pending = null
             lastChange = SystemClock.uptimeMillis()
             pill.show(it, null)
             updateKeepScreenOn(it)
+            syncIslandVisibility()
+            if (it != prev && (it == AgentState.LISTENING || it == AgentState.DONE)) {
+                hapticTick(pill, strong = false)
+            }
+            if (it.labelRes != 0) {
+                val res = Strings.of(svc, svc.prefs)
+                val chip = res.getString(it.labelRes)
+                VoiceService.updateLiveAlert(svc, res.getString(R.string.notif_listening_title), chip)
+            }
         }
     }
 
@@ -617,7 +980,15 @@ class Overlay(private val svc: AgentService) {
     }
     val state get() = pending ?: pill.state
 
-    fun detail(text: String?) = main.post { if (pending == null) pill.show(pill.state, text?.take(24)) }
+    fun detail(text: String?) = main.post {
+        if (pending == null) {
+            pill.show(pill.state, text?.take(24))
+            if (pill.state == AgentState.ACTING && !text.isNullOrBlank()) {
+                val res = Strings.of(svc, svc.prefs)
+                VoiceService.updateLiveAlert(svc, res.getString(R.string.notif_listening_title), text.take(16))
+            }
+        }
+    }
     fun level(rms: Float) = main.post { pill.target = ((rms + 2f) / 12f).coerceIn(0f, 1f); canvasView.invalidate() }
     fun cursorTo(x: Float, y: Float, press: Boolean = false) = main.post { canvasView.flyTo(x, y, press) }
     fun ripple(x: Float, y: Float) = main.post { canvasView.ripple(x, y) }
@@ -871,11 +1242,7 @@ class Overlay(private val svc: AgentService) {
                 postInvalidateDelayed(bubbleUntil - now)
             }
 
-            // 8. Smooth Status Capsule Pill (drawn in fixed full-screen layer -> zero resize jump!)
-            if (shown && pill.width > 0) {
-                pill.getLocationOnScreen(pillAt)
-                pill.drawInto(canvas, (pillAt[0] + pill.width).toFloat(), pillAt[1].toFloat())
-            }
+            // 8. Floating Island is rendered directly inside its DisplayCutout-anchored window (single surface, zero overlap!).
             if (again) postInvalidateOnAnimation()
         }
 
@@ -924,7 +1291,7 @@ class Overlay(private val svc: AgentService) {
             if (base.isEmpty()) return ""
             return d?.let { "$base · $it" } ?: base
         }
-        private fun widthOf(text: String) = if (text.isEmpty()) dp(PILL_H) else dp(PILL_H) + dp(8f) + label.measureText(text) + dp(16f)
+        private fun widthOf(text: String) = dp(IslandGeometry.widthDp(state).coerceAtLeast(0f))
 
         fun show(st: AgentState, d: String?) {
             val newText = textOf(st, d)
@@ -935,75 +1302,92 @@ class Overlay(private val svc: AgentService) {
                 from = state
                 tState = now
             }
-            fromW = if (toW == 0f) widthOf(newText) else fromW + (toW - fromW) * ease.getInterpolation(progress(t0))
+            fromW = if (toW == 0f) dp(IslandGeometry.widthDp(st)) else fromW + (toW - fromW) * ease.getInterpolation(progress(t0))
             fromText = textOf(state, detail)
-            state = st; detail = if (st == AgentState.ACTING || st == AgentState.RECORDING) d else null
-            toW = widthOf(newText)
+            state = st
+            detail = if (st == AgentState.ACTING || st == AgentState.RECORDING) d else null
+            toW = dp(IslandGeometry.widthDp(st))
             t0 = now
-            canvasView.postInvalidateOnAnimation()
+            val res = Strings.of(svc, svc.prefs)
+            contentDescription = when (st) {
+                AgentState.LISTENING, AgentState.HEARING, AgentState.FOLLOW_UP -> res.getString(R.string.cd_overlay_island_listening)
+                AgentState.ACTING, AgentState.RECORDING -> newText.ifEmpty { res.getString(R.string.cd_overlay_island_stop) }
+                else -> res.getString(R.string.cd_overlay_island)
+            }
+            invalidate()
         }
 
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
             super.onLayout(changed, left, top, right, bottom)
-            canvasView.invalidate()
+            invalidate()
         }
 
         private fun progress(start: Long = t0): Float {
-            val dur = GraphitePalette.motionDurationMs(context)
+            val dur = if (GraphitePalette.isReducedMotion(context)) 0L else IslandGeometry.MORPH_MS
             return if (start == 0L || dur <= 0L) 1f else ((SystemClock.uptimeMillis() - start) / dur.toFloat()).coerceIn(0f, 1f)
         }
 
-        fun drawInto(canvas: Canvas, right: Float, top: Float) {
-            if (toW == 0f) { toW = widthOf(textOf(state, detail)); fromW = toW }
+        override fun onDraw(canvas: Canvas) {
+            val targetW = dp(IslandGeometry.widthDp(state))
+            if (targetW <= 0f) return
+            if (toW == 0f) { toW = targetW; fromW = targetW }
             val raw = progress()
             val e = ease.getInterpolation(raw)
             val es = ease.getInterpolation(progress(tState))
-            val h = dp(PILL_H); val w = right
-            canvas.save()
-            canvas.translate(0f, top)
-            val capW = fromW + (toW - fromW) * e
-            val left = w - capW
+            val h = dp(IslandGeometry.HEIGHT_DP)
+            val capW = (fromW + (toW - fromW) * e).coerceIn(dp(72f), width.toFloat())
+            val left = (width - capW) / 2f
+            val right = left + capW
             val color = evaluator.evaluate(es, fromColor, state.color) as Int
             level += (target - level) * 0.25f
 
-            paint.color = GraphitePalette.CARD
-            canvas.drawRoundRect(RectF(left, 0f, w, h), h / 2, h / 2, paint)
-            ring.color = GraphitePalette.BORDER; ring.alpha = 255
-            canvas.drawRoundRect(RectF(left + dp(1f), dp(1f), w - dp(1f), h - dp(1f)), h / 2, h / 2, ring)
+            // Pure AMOLED #000000 Floating Island pill melts seamlessly into realme P1 Pro 5G punch-hole camera.
+            paint.color = IslandGeometry.ISLAND_BG
+            paint.alpha = 255
+            val r = dp(IslandGeometry.CORNER_DP)
+            canvas.drawRoundRect(RectF(left, 0f, right, h), r, r, paint)
 
-            val cx = w - h / 2; val cy = h / 2
-            paint.color = color
-            canvas.drawCircle(cx, cy, h / 2 - dp(5f), paint)
-            if (es < 1f && from != state) drawIcon(canvas, from, cx, cy, ((1f - es) * 255).toInt())
-            drawIcon(canvas, state, cx, cy, if (from == state) 255 else (es * 255).toInt())
+            val rtl = Strings.isRtl(svc.prefs.appLanguage)
+            val iconCx = if (rtl) right - dp(18f) else left + dp(18f)
+            val cy = h / 2f
+            if (state == AgentState.ACTING || state == AgentState.RECORDING) {
+                val stopCx = if (rtl) left + dp(18f) else right - dp(18f)
+                paint.color = GraphitePalette.DANGER
+                canvas.drawRoundRect(RectF(stopCx - dp(6f), cy - dp(6f), stopCx + dp(6f), cy + dp(6f)), dp(2.5f), dp(2.5f), paint)
+            }
+            if (es < 1f && from != state) drawIcon(canvas, from, iconCx, cy, ((1f - es) * 255).toInt())
+            drawIcon(canvas, state, iconCx, cy, if (from == state) 255 else (es * 255).toInt())
 
-            if (capW > h + dp(4f)) {
-                val tx = w - h - dp(2f)
+            val cur = textOf(state, detail)
+            if (cur.isNotEmpty() && capW > dp(90f)) {
+                label.color = GraphitePalette.TEXT
+                label.textSize = dp(13f * svc.prefs.textScaleFactor().coerceAtMost(1.15f))
+                label.textAlign = Paint.Align.CENTER
                 val fm = label.fontMetrics
-                val ty = cy - (fm.ascent + fm.descent) / 2
+                val ty = cy - (fm.ascent + fm.descent) / 2f
+                val textLeft = left + dp(34f)
+                val textRight = right - dp(if (state == AgentState.ACTING || state == AgentState.RECORDING) 34f else 14f)
                 canvas.save()
-                canvas.clipRect(left + dp(12f), 0f, tx + dp(1f), h)
-                if (raw < 0.5f && fromText.isNotEmpty()) {
-                    label.alpha = ((1f - raw * 2f) * 255).toInt()
-                    canvas.drawText(fromText, tx, ty, label)
-                }
-                val cur = textOf(state, detail)
-                if (cur.isNotEmpty()) {
-                    label.alpha = (((raw - 0.35f) / 0.65f).coerceIn(0f, 1f) * 255).toInt()
-                    canvas.drawText(cur, tx, ty, label)
-                }
+                canvas.clipRect(textLeft, 0f, textRight, h)
+                label.alpha = (((raw - 0.15f) / 0.85f).coerceIn(0f, 1f) * 255).toInt()
+                val clipped = TextUtils.ellipsize(cur, label, (textRight - textLeft).coerceAtLeast(1f), TextUtils.TruncateAt.END).toString()
+                canvas.drawText(clipped, (textLeft + textRight) / 2f, ty, label)
                 label.alpha = 255
                 canvas.restore()
             }
 
-            canvas.restore()
-            if (raw < 1f || progress(tState) < 1f || (state != AgentState.IDLE && state != AgentState.DONE))
-                canvasView.postInvalidateOnAnimation()
+            if (raw < 1f || progress(tState) < 1f || (state != AgentState.IDLE && state != AgentState.DONE)) {
+                postInvalidateOnAnimation()
+            }
         }
 
         private fun drawIcon(canvas: Canvas, st: AgentState, cx: Float, cy: Float, alpha: Int) {
             if (alpha <= 0) return
-            val iconColor = if (st == AgentState.IDLE) GraphitePalette.TEXT else GraphitePalette.BG
+            val iconColor = when (st) {
+                AgentState.WAITING -> GraphitePalette.DANGER
+                AgentState.IDLE -> GraphitePalette.TEXT
+                else -> GraphitePalette.ACCENT
+            }
             paint.color = iconColor; paint.alpha = alpha
             ring.color = iconColor; ring.alpha = alpha
             when (st) {
@@ -1044,8 +1428,12 @@ class Overlay(private val svc: AgentService) {
                     canvas.drawPath(p, ring)
                 }
                 AgentState.THINKING -> {
-                    val a = (SystemClock.uptimeMillis() % 1500) / 1500f * 360f
-                    canvas.drawArc(RectF(cx - dp(8.5f), cy - dp(8.5f), cx + dp(8.5f), cy + dp(8.5f)), a, 260f, false, ring)
+                    val step = (SystemClock.uptimeMillis() / 240) % 3
+                    for (i in -1..1) {
+                        paint.alpha = if (i + 1 == step.toInt()) alpha else alpha / 3
+                        canvas.drawCircle(cx + i * dp(5.5f), cy, dp(2.3f), paint)
+                    }
+                    paint.alpha = alpha
                 }
                 AgentState.WAITING -> {
                     // Live reacting mic waves inside red confirm orb so the user clearly sees hands-free voice is open!
@@ -1110,8 +1498,8 @@ class Overlay(private val svc: AgentService) {
     }
 
     private companion object {
-        const val PILL_H = 44f
-        const val ANIM_MS = GraphitePalette.MOTION_MS
+        const val PILL_H = IslandGeometry.HEIGHT_DP
+        const val ANIM_MS = IslandGeometry.MORPH_MS
         const val MIN_DWELL_MS = 280L
         const val CURSOR_W_DP = GraphitePalette.CURSOR_W_DP
         const val CURSOR_ASPECT = GraphitePalette.CURSOR_ASPECT

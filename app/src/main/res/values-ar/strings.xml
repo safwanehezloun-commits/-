@@ -3,14 +3,14 @@
     <string name="service_name">تحكم PhoneDive</string>
     <string name="service_description">يسمح لتطبيق PhoneDive بقراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك. لا يعمل شيء حتى تقوم بتشغيل PhoneDive.</string>
     <string name="notif_service_name">ذاكرة PhoneDive</string>
-    <string name="text_action_label">اسأل بوجمعا</string>
+    <string name="text_action_label">اسأل سردينة</string>
 
     <!-- Status & Header -->
     <string name="status_active">نشط</string>
     <string name="status_ready">جاهز</string>
     <string name="status_setup">إعداد</string>
-    <string name="hero_headline_ready">بوجمعا جاهز</string>
-    <string name="hero_headline_active">بوجمعا يعمل الآن</string>
+    <string name="hero_headline_ready">سردينة جاهز</string>
+    <string name="hero_headline_active">سردينة راه يخدم</string>
     <string name="header_lang_to_ar">ع</string>
     <string name="header_lang_to_en">EN</string>
     <string name="cd_header_language_toggle">تغيير لغة الواجهة</string>
@@ -154,7 +154,7 @@
     <string name="quick_status_starting_fmt">جاري البدء بـ «%1$s»</string>
     <string name="quick_status_paused_fmt">متوقف مؤقتاً: «%1$s». قل كمّل للمتابعة.</string>
     <string name="quick_status_last_fmt">آخر إجراء: %1$s</string>
-    <string name="quick_status_idle">بوجمعا جاهز للاستماع.</string>
+    <string name="quick_status_idle">سردينة جاهز وراه يسمع فيك.</string>
     <string name="toast_saved">تم الحفظ</string>
     <string name="btn_sign_out">تسجيل الخروج</string>
     <string name="gemini_live_model_1_desc">حدود الاستخدام تعتمد على مشروع Google AI Studio.</string>
@@ -343,13 +343,13 @@
 
     <!-- Foreground Notification, Tile, Widget & Voice -->
     <string name="notif_channel_session">جلسة PhoneDive</string>
-    <string name="notif_listening_title">بوجمعا يستمع</string>
-    <string name="notif_listening_text">تحدث مع بوجمعا في أي وقت. اضغط إنهاء للإيقاف.</string>
+    <string name="notif_listening_title">سردينة راه يسمع</string>
+    <string name="notif_listening_text">اهدر مع سردينة في أي وقت. عبز إنهاء باش تحبس.</string>
     <string name="notif_action_end">إنهاء</string>
     <string name="tile_set_up">إعداد</string>
     <string name="tile_active">نشط</string>
-    <string name="tile_tap_to_talk">اضغط للتحدث</string>
-    <string name="widget_ask_phonedive">اسأل بوجمعا</string>
+    <string name="tile_tap_to_talk">عبز باه تهدر</string>
+    <string name="widget_ask_phonedive">اسأل سردينة</string>
     <string name="voice_gemini_failed">فشل التحويل الصوتي في Gemini. سيتم استخدام صوت النظام مؤقتاً.</string>
     <string name="voice_mic_missing">صلاحية الميكروفون مفقودة. اسمح بالميكروفون في PhoneDive.</string>
 
@@ -466,5 +466,28 @@
     <string name="cd_overlay_speak">قراءة الإجابة بصوت عالٍ</string>
     <string name="cd_overlay_confirm_card">مطلوب تأكيد</string>
     <string name="cd_overlay_command_bar">شريط الأوامر السريعة</string>
-    <string name="cd_overlay_answer_card">بطاقة إجابة بوجمعا</string>
+    <string name="cd_overlay_answer_card">بطاقة جواب سردينة</string>
+    <string name="cd_overlay_island">جزيرة سردينة العائمة. انقر للإيقاف المؤقت أو الإيقاف، واضغط مطولًا للإنهاء.</string>
+    <string name="cd_overlay_island_listening">يستمع، انقر للإيقاف المؤقت</string>
+    <string name="cd_overlay_island_stop">إيقاف المهمة الحالية</string>
+    <string name="cd_overlay_choice_card">اختر خياراً</string>
+    <string name="cd_overlay_choice_item_fmt">خيار %1$d من %2$d: %3$s</string>
+    <string name="choice_other">غير ذلك…</string>
+    <string name="choice_cancelled">تم الإلغاء</string>
+    <string name="label_island_position">موضع الجزيرة العائمة</string>
+    <string name="island_pos_cutout">الكاميرا</string>
+    <string name="island_pos_below">أسفلها</string>
+    <string name="island_pos_bottom">الأسفل</string>
+    <string name="hint_island_cutout">حول ثقب الكاميرا الأمامية (realme P1 Pro 5G).</string>
+    <string name="hint_island_below">تحت الكاميرا حتى لا تتداخل مع كبسولة النظام (Live Alerts).</string>
+    <string name="hint_island_bottom">في أسفل الشاشة للاستخدام بيد واحدة.</string>
+    <string name="label_text_scale">حجم خط الواجهة العائمة</string>
+    <string name="text_scale_normal">عادي</string>
+    <string name="text_scale_large">كبير</string>
+    <string name="text_scale_xlarge">أكبر</string>
+    <string name="label_choice_timeout">مدة انتظار الاختيار</string>
+    <string name="timeout_30s">30ث</string>
+    <string name="timeout_45s">45ث</string>
+    <string name="timeout_90s">90ث</string>
+    <string name="btn_fix_realme_perms">إصلاح أذونات Realme وLive Alerts</string>
 </resources>

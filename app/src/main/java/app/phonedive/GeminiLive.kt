@@ -368,6 +368,16 @@ class GeminiLiveClient(
                     .put("properties", JSONObject()
                         .put("source", JSONObject().put("type", "STRING").put("description", "notifications | otp | clipboard")))
                     .put("required", JSONArray().put("source"))))
+            .put(JSONObject()
+                .put("name", "choose_option")
+                .put("description", "Show tappable choice buttons on screen when asking the user to pick between 2-6 options. Never guess after cancel or timeout.")
+                .put("behavior", behavior)
+                .put("parameters", JSONObject()
+                    .put("type", "OBJECT")
+                    .put("properties", JSONObject()
+                        .put("question", JSONObject().put("type", "STRING").put("description", "Short question shown at top of the choice card."))
+                        .put("options", JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING")).put("description", "2 to 6 short option labels.")))
+                    .put("required", JSONArray().put("question").put("options"))))
         ))
 
         val silenceMs = svc.prefs.pauseMs.coerceIn(400, 1800)
@@ -663,6 +673,7 @@ class GeminiLiveClient(
                             "run_commands" -> runCommands(args.optString("commands"), callId = id).also {
                                 recordTurn()
                             }
+                            "choose_option" -> chooseOption(args)
                             else -> "Unknown tool $name"
                         }
                     } finally {
@@ -832,8 +843,34 @@ class GeminiLiveClient(
      */
     private fun spokenAnswer(text: String): Boolean? = Words.strictSpokenConfirm(text)
 
+    private suspend fun chooseOption(args: JSONObject): String {
+        val question = args.optString("question").trim()
+        val arr = args.optJSONArray("options") ?: JSONArray()
+        val options = ArrayList<String>(6)
+        for (i in 0 until arr.length()) {
+            val opt = arr.optString(i).trim()
+            if (opt.isNotEmpty() && options.size < 6) options += opt
+        }
+        if (question.isEmpty() || options.isEmpty()) return "Missing question or options."
+        val box = CompletableDeferred<String?>()
+        onState(AgentState.WAITING, null)
+        svc.overlay.showChoices(
+            choice = ChoicePrompt(question, options),
+            onSelect = { _, opt -> box.complete(opt) },
+            onOther = { box.complete(null) },
+        )
+        svc.voice.sayCue(question)
+        val timeoutMs = svc.prefs.askTimeoutSec.coerceIn(15, 120) * 1000L
+        val picked = withTimeoutOrNull(timeoutMs) { box.await() }
+        svc.overlay.hideChoices()
+        lastActivityAt = SystemClock.uptimeMillis()
+        return if (picked != null) "User selected: $picked"
+        else "User cancelled or chose Other. Do not guess or proceed without asking."
+    }
+
     private suspend fun confirmRisk(risk: String): Boolean {
-        val arabic = svc.prefs.languageMode == "ar" || (svc.prefs.languageMode == "auto" && svc.agent.userArabic)
+        val arabic = svc.prefs.languageMode == "ar" || svc.prefs.languageMode == "ar-DZ" ||
+            (svc.prefs.languageMode == "auto" && svc.agent.userArabic)
         val question = if (risk.startsWith("!")) Prompt.confirmQuestion(svc, arabic, risk.drop(1)) else Prompt.riskyTap(svc, arabic, risk)
         val box = CompletableDeferred<Boolean>()
         confirmHeardStart = false

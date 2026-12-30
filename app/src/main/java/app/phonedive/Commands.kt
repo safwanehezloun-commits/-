@@ -57,6 +57,17 @@ data class Cmd(
     }
 }
 
+/** Structured multi-option prompt for E03 / PhoneDive 3.0 Section 4. */
+data class ChoicePrompt(val question: String, val options: List<String>)
+
+fun parseChoice(line: String): ChoicePrompt? {
+    val trimmed = line.trim()
+    if (!trimmed.lowercase().startsWith("choose")) return null
+    val body = trimmed.substring(6).trim()
+    val parts = body.split('|').map { it.trim().trim('"', '“', '”', '«', '»') }.filter { it.isNotEmpty() }
+    return if (parts.size >= 3) ChoicePrompt(parts[0], parts.drop(1).take(6)) else null
+}
+
 object Grammar {
     /**
      * Splits a batch into commands at new lines, and at `|` or `;` outside quotes.
@@ -66,13 +77,27 @@ object Grammar {
         val out = ArrayList<String>()
         val current = StringBuilder()
         var inQuote = false
+        var isChooseLine = false
         fun flush() {
             current.toString().trim().takeIf { it.isNotEmpty() }?.let { out += it }
             current.setLength(0)
+            isChooseLine = false
         }
         for (ch in raw) {
             if (ch == '"' || ch == '“' || ch == '”') inQuote = !inQuote
-            if (!inQuote && (ch == '\n' || ch == '|' || ch == ';')) flush() else current.append(ch)
+            if (!isChooseLine && current.isEmpty() && ch.isWhitespace()) continue
+            if (!inQuote && ch == '\n') {
+                flush()
+                continue
+            }
+            if (!inQuote && !isChooseLine && (ch == '|' || ch == ';')) {
+                flush()
+                continue
+            }
+            current.append(ch)
+            if (!isChooseLine && current.length == 6 && current.toString().equals("choose", ignoreCase = true)) {
+                isChooseLine = true
+            }
         }
         flush()
         return out
@@ -153,6 +178,10 @@ object Grammar {
     fun parse(input: String): Cmd? {
         var s = input.trim().trim('`').trim()
         if (s.isEmpty() || s.startsWith("```")) return null
+        if (s.lowercase().startsWith("choose ") || s.lowercase().startsWith("choose\"")) {
+            val choice = parseChoice(s) ?: return null
+            return Cmd("choose", text = choice.question, extra = choice.options.joinToString("\u001F"), raw = s)
+        }
         s = s.replace(bullet, "").replace('“', '"').replace('”', '"').replace('«', '"').replace('»', '"')
         call.matchEntire(s)?.let { m -> s = m.groupValues[1] + " " + m.groupValues[2].replace(',', ' ') }
         val tokens = tokenize(s)

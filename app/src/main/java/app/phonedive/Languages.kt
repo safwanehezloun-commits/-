@@ -20,7 +20,8 @@ object VoiceLanguages {
     val presets: List<VoiceLanguageOption> = listOf(
         VoiceLanguageOption("en", "English", "English", "en-US"),
         VoiceLanguageOption("auto", "Auto", "Auto", "en-US"),
-        VoiceLanguageOption("ar", "العربية", "Arabic", "ar-SA"),
+        VoiceLanguageOption("ar", "العربية (الدارجة الجزائرية)", "Algerian Arabic (Darija)", "ar-DZ"),
+        VoiceLanguageOption("ar-DZ", "الدارجة الجزائرية", "Algerian Arabic (Darija)", "ar-DZ"),
         VoiceLanguageOption("es", "Español", "Spanish", "es-ES"),
         VoiceLanguageOption("fr", "Français", "French", "fr-FR"),
         VoiceLanguageOption("de", "Deutsch", "German", "de-DE"),

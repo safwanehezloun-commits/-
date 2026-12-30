@@ -71,24 +71,32 @@ object ModelPrompts {
         - Teleports: settings "wifi|bluetooth|display|sound|battery|storage|apps|notifications|location|date_time|language|keyboard|accessibility|nfc|about" | default "camera|browser|calculator|calendar|contacts|email|files|gallery|maps|messaging|music" | maps "query" | navigate "place" | yt "query" | playstore "query" | websearch "query" | whatsapp "phone_or_name" ["msg"] | sms "num" ["body"] | mail "to" ["subj"] ["body"] | call "num" | volume up|down|mute | timer SECONDS ["label"] | alarm HOUR MIN ["label"] | url "https://..."
         - UI, canvas drawing & teach overlays: tap #N|"Label"|X Y | long #N|"Label"|X Y | double #N|"Label"|X Y | drag #A #B|X1 Y1 X2 Y2 | swipe X1 Y1 X2 Y2 [MS] | stroke X1 Y1 X2 Y2 [X3 Y3 ...] | circle CX CY R [RY] | scroll down|up|left|right [#N] | point #N "label" | arrow #A #B "label" | box #N "label" | clear
         - Text & keys: type "text" [#N | -> "Field"] | replace "text" [#N | -> "Field"] | type_enter "text" [#N | -> "Field"] | key clear|backspace|delete|select_all|copy|paste|cut|undo|tab|search|go|next|done|enter | enter | hide_keyboard | set_clip "text"
-        - System: back | home | recents | notifications | quicksettings | screenshot
+        - System: back | home | recents | notifications | quicksettings | screenshot | choose "Question" | Option 1 | Option 2
     """.trimIndent()
 
     // ---- Dynamic Universal Language Rules ----
 
     private fun assistantName(languageMode: String): String =
-        if (VoiceLanguages.iso639Code(languageMode) == "ar") "بوجمعا" else "Boujemaa"
+        if (VoiceLanguages.iso639Code(languageMode) == "ar") "سردينة" else "Sardina"
 
     private fun liveLanguageRule(languageMode: String): String {
         val code = VoiceLanguages.normalize(languageMode)
-        val nameRule = if (code == "ar" || code == VoiceLanguages.AUTO_CODE) {
+        val iso = VoiceLanguages.iso639Code(code)
+        val nameRule = if (iso == "ar" || code == VoiceLanguages.AUTO_CODE) {
             " Your name is ${assistantName(code)} — always introduce yourself and answer to this name when asked who you are."
         } else {
-            " Your name is Boujemaa."
+            " Your name is Sardina."
+        }
+        val darijaRule = if (iso == "ar") {
+            " Speak and reply strictly in natural Algerian Arabic dialect (Algerian Darija / الدارجة الجزائرية), friendly, clear, and concise — never stiff Classical Arabic unless reading exact text on screen."
+        } else if (code == VoiceLanguages.AUTO_CODE) {
+            " When the user speaks Arabic, reply naturally in Algerian Arabic dialect (Algerian Darija), friendly, clear, and concise."
+        } else {
+            ""
         }
         val reply = if (code == VoiceLanguages.AUTO_CODE) "Match the speaker's language naturally."
             else "LANGUAGE LOCK (STRICT ${VoiceLanguages.englishName(code).uppercase()} for replies unless asked otherwise)."
-        return reply + nameRule + " Understand mixed-language speech, app names and corrections. Preserve the user's exact wording and script in dictation. Keep command verbs in English. Group known Calculator key taps on one keypad, then verify the displayed result."
+        return reply + nameRule + darijaRule + " Understand mixed-language speech (including Algerian Darija, Arabic, French, and English), app names and corrections. Preserve the user's exact wording and script in dictation. Keep command verbs in English. Group known Calculator key taps on one keypad, then verify the displayed result."
     }
 
     private fun turnLanguageRule(languageMode: String) = liveLanguageRule(languageMode)
@@ -222,7 +230,7 @@ object ModelPrompts {
           set_clip "text" | read_clip | read_notifs
           point #N "label" | arrow #A #B "label" | box #N "label" | draw color width x1 y1 x2 y2 ... | clear
         - **Tier 3 — Control & dialogue:**
-          look | wait MS | answer "text" [#N] | ask "question" | confirm "what" | ignore | done ["visible evidence"]
+          look | wait MS | answer "text" [#N] | ask "question" | choose "question" | Option 1 | Option 2 | confirm "what" | ignore | done ["visible evidence"]
 
         # Grounding, Batching & Recovery
         - **Batching boundary:** Emit up to 8 UI commands on the same static screen (or up to 30 `circle`/`stroke` commands together in ONE turn when drawing on a blank canvas inside `x: 120..880`, `y: 220..800`; use `circle CX CY RX RY` with `RY ≈ RX/2` on portrait screens so connected strokes align). Stop immediately after any screen-changing command (`open`, `appsearch`, `search`, navigation `tap`, `back`, `home`) so the next turn gets fresh `#N` IDs.
@@ -290,7 +298,7 @@ object ModelPrompts {
         volume up|down|mute | timer SECONDS ["label"] | alarm HOUR MIN ["label"] | url "https://..."
         set_clip "text" | read_clip | read_notifs | wait MS
         point #N "label" | arrow #A #B "label" | box #N "label" | clear
-        answer "text" [#N] | ask "question" | confirm "what" | ignore | done ["visible evidence"]
+        answer "text" [#N] | ask "question" | choose "question" | Option 1 | Option 2 | confirm "what" | ignore | done ["visible evidence"]
 
         RULES:
         1. Stop immediately after any command that changes the screen (`open`, `appsearch`, `search`, navigation `tap`, `back`, `home`) so the next turn gives fresh `#N` IDs. On a drawing canvas, emit all `circle` and `stroke` lines (up to 30) together in one turn inside `x: 120..880`, `y: 220..800`.
@@ -347,7 +355,7 @@ object ModelPrompts {
         key clear|backspace|delete|select_all|copy|paste|cut|undo|tab|search|go|next|done|enter | enter | hide_keyboard
         back | home | recents | notifications | quicksettings | screenshot | set_clip "text" | read_clip | read_notifs | look | wait MS
         point #N "label" | arrow #A #B "label" | box #N "label" | draw color width x1 y1 x2 y2 ... | clear
-        answer "text" [#N] | ask "question" | confirm "what" | ignore | done ["visible evidence"]
+        answer "text" [#N] | ask "question" | choose "question" | Option 1 | Option 2 | confirm "what" | ignore | done ["visible evidence"]
 
         VISION & EXECUTION RULES:
         - Prefer `#N` from the Accessibility table (and Set-of-Marks `#N` badges on the screenshot) or `"Label"`.
@@ -418,7 +426,7 @@ object ModelPrompts {
         enter | hide_keyboard | back | home | recents | notifications | quicksettings | screenshot
         set_clip "text" | read_clip | read_notifs | look | wait MS
         point #N "label" | arrow #A #B "label" | box #N "label" | draw color width x1 y1 x2 y2 ... | clear
-        answer "text" [#N] | ask "question" | confirm "what" | ignore | done ["visible evidence"]
+        answer "text" [#N] | ask "question" | choose "question" | Option 1 | Option 2 | confirm "what" | ignore | done ["visible evidence"]
         </ui_and_text>
         </commands>
 

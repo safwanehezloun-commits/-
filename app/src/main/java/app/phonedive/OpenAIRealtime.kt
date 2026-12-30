@@ -377,6 +377,16 @@ class OpenAIRealtimeClient(
                     .put("properties", JSONObject()
                         .put("source", JSONObject().put("type", "string").put("description", "notifications | otp | clipboard")))
                     .put("required", JSONArray().put("source"))))
+            .put(JSONObject()
+                .put("type", "function")
+                .put("name", "choose_option")
+                .put("description", "Show tappable choice buttons on screen when asking the user to pick between 2-6 options. Never guess after cancel or timeout.")
+                .put("parameters", JSONObject()
+                    .put("type", "object")
+                    .put("properties", JSONObject()
+                        .put("question", JSONObject().put("type", "string").put("description", "Short question shown at top of the choice card."))
+                        .put("options", JSONObject().put("type", "array").put("items", JSONObject().put("type", "string")).put("description", "2 to 6 short option labels.")))
+                    .put("required", JSONArray().put("question").put("options"))))
 
         val transcription = JSONObject().put("model", "gpt-4o-mini-transcribe")
         VoiceLanguages.iso639Code(svc.prefs.languageMode)?.let { transcription.put("language", it) }
@@ -622,6 +632,7 @@ class OpenAIRealtimeClient(
                     "run_commands" -> runCommands(args.optString("commands")).also {
                         recordTurn()
                     }
+                    "choose_option" -> chooseOption(args)
                     else -> "Unknown tool $name"
                 }
                 L.i(TAG, "oai-rt: tool result: ${resultText.lineSequence().take(4).joinToString(" | ").take(260)}")
@@ -645,6 +656,31 @@ class OpenAIRealtimeClient(
                 }
             }
         }
+    }
+
+    private suspend fun chooseOption(args: JSONObject): String {
+        val question = args.optString("question").trim()
+        val arr = args.optJSONArray("options") ?: JSONArray()
+        val options = ArrayList<String>(6)
+        for (i in 0 until arr.length()) {
+            val opt = arr.optString(i).trim()
+            if (opt.isNotEmpty() && options.size < 6) options += opt
+        }
+        if (question.isEmpty() || options.isEmpty()) return "Missing question or options."
+        val box = CompletableDeferred<String?>()
+        onState(AgentState.WAITING, null)
+        svc.overlay.showChoices(
+            choice = ChoicePrompt(question, options),
+            onSelect = { _, opt -> box.complete(opt) },
+            onOther = { box.complete(null) },
+        )
+        svc.voice.sayCue(question)
+        val timeoutMs = svc.prefs.askTimeoutSec.coerceIn(15, 120) * 1000L
+        val picked = withTimeoutOrNull(timeoutMs) { box.await() }
+        svc.overlay.hideChoices()
+        lastActivityAt = SystemClock.uptimeMillis()
+        return if (picked != null) "User selected: $picked"
+        else "User cancelled or chose Other. Do not guess or proceed without asking."
     }
 
     private fun stampScreen(obs: Observation): Int {

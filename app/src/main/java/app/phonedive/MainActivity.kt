@@ -68,6 +68,10 @@ class MainActivity : Activity() {
     private lateinit var settingsDoneBtn: TextView
     private lateinit var themeModeBar: LinearLayout
     private lateinit var themeModeHint: TextView
+    private lateinit var islandPosBar: LinearLayout
+    private lateinit var islandPosHint: TextView
+    private lateinit var textScaleBar: LinearLayout
+    private lateinit var choiceTimeoutBar: LinearLayout
     private lateinit var cockpitPage: LinearLayout
     private lateinit var settingsPage: LinearLayout
     private lateinit var heroChips: LinearLayout
@@ -443,7 +447,21 @@ class MainActivity : Activity() {
         themeModeBar = segmentedContainer()
         appLangCard.addView(themeModeBar, lp(bottom = 6))
         themeModeHint = mutedText("")
-        appLangCard.addView(themeModeHint)
+        appLangCard.addView(themeModeHint, lp(bottom = 12))
+        appLangCard.addView(divider(), lp(bottom = 12))
+        appLangCard.addView(rowLabel(getString(R.string.label_island_position)), lp(bottom = 6))
+        islandPosBar = segmentedContainer()
+        appLangCard.addView(islandPosBar, lp(bottom = 6))
+        islandPosHint = mutedText("")
+        appLangCard.addView(islandPosHint, lp(bottom = 12))
+        appLangCard.addView(divider(), lp(bottom = 12))
+        appLangCard.addView(rowLabel(getString(R.string.label_text_scale)), lp(bottom = 6))
+        textScaleBar = segmentedContainer()
+        appLangCard.addView(textScaleBar, lp(bottom = 12))
+        appLangCard.addView(divider(), lp(bottom = 12))
+        appLangCard.addView(rowLabel(getString(R.string.label_choice_timeout)), lp(bottom = 6))
+        choiceTimeoutBar = segmentedContainer()
+        appLangCard.addView(choiceTimeoutBar)
         settingsPage.addView(appLangCard, lp(bottom = 18))
 
         // ---- Section 1: Model ----
@@ -516,6 +534,13 @@ class MainActivity : Activity() {
         val accessCard = card()
         permList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         accessCard.addView(permList)
+        accessCard.addView(divider(), lp(top = 6, bottom = 4))
+        accessCard.addView(setupLink(getString(R.string.btn_fix_realme_perms)) {
+            openAppInfo()
+        }.apply {
+            minHeight = dp(48f)
+            gravity = Gravity.CENTER_VERTICAL
+        })
         settingsPage.addView(accessCard, lp(bottom = 14))
 
         settingsPage.addView(sectionLabel(getString(R.string.section_optional_shortcuts)), lp(bottom = 8))
@@ -960,6 +985,51 @@ class MainActivity : Activity() {
         themeModeHint.text = getString(
             if (AppTheme.isDark) R.string.hint_theme_dark else R.string.hint_theme_light
         )
+
+        islandPosBar.removeAllViews()
+        listOf(
+            "cutout" to getString(R.string.island_pos_cutout),
+            "below" to getString(R.string.island_pos_below),
+            "bottom" to getString(R.string.island_pos_bottom),
+        ).forEach { (pos, label) ->
+            islandPosBar.addView(segmentBtn(label, prefs.islandPosition == pos) {
+                prefs.islandPosition = pos
+                AgentService.instance?.overlay?.refreshIslandLayout()
+                renderAppLanguageControls()
+            })
+        }
+        islandPosHint.text = getString(
+            when (prefs.islandPosition) {
+                "below" -> R.string.hint_island_below
+                "bottom" -> R.string.hint_island_bottom
+                else -> R.string.hint_island_cutout
+            }
+        )
+
+        textScaleBar.removeAllViews()
+        listOf(
+            "normal" to getString(R.string.text_scale_normal),
+            "large" to getString(R.string.text_scale_large),
+            "xlarge" to getString(R.string.text_scale_xlarge),
+        ).forEach { (scale, label) ->
+            textScaleBar.addView(segmentBtn(label, prefs.textScale == scale) {
+                prefs.textScale = scale
+                AgentService.instance?.overlay?.refreshIslandLayout()
+                renderAppLanguageControls()
+            })
+        }
+
+        choiceTimeoutBar.removeAllViews()
+        listOf(
+            30 to getString(R.string.timeout_30s),
+            45 to getString(R.string.timeout_45s),
+            90 to getString(R.string.timeout_90s),
+        ).forEach { (sec, label) ->
+            choiceTimeoutBar.addView(segmentBtn(label, prefs.askTimeoutSec == sec) {
+                prefs.askTimeoutSec = sec
+                renderAppLanguageControls()
+            })
+        }
     }
 
     private enum class SetupStep(val titleRes: Int) {

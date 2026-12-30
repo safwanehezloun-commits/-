@@ -103,6 +103,25 @@ class Prefs(context: Context) {
         get() = bool("dark_mode", true)
         set(v) = put("dark_mode", v)
 
+    // ---- Floating Island & Accessibility (PhoneDive 3.0) ----
+    /** "cutout" (around camera punch-hole, realme P1 Pro 5G default) | "below" (below system capsule) | "bottom" (one-handed). */
+    var islandPosition: String
+        get() = str("island_position", "cutout")
+        set(v) = put("island_position", v)
+    /** Choice / ask timeout in seconds: 30, 45 (default), or 90. */
+    var askTimeoutSec: Int
+        get() = int("ask_timeout_sec", 45).coerceIn(15, 120)
+        set(v) = put("ask_timeout_sec", v.coerceIn(15, 120))
+    /** Overlay text scale: "normal" (1.0x) | "large" (1.15x) | "xlarge" (1.30x). */
+    var textScale: String
+        get() = str("text_scale", "normal")
+        set(v) = put("text_scale", v)
+    fun textScaleFactor(): Float = when (textScale) {
+        "large" -> 1.15f
+        "xlarge" -> 1.30f
+        else -> 1.0f
+    }
+
     // ---- Speaking & Voice UX ----
     // "live" (default — Skydive Hands-Free across all providers) | "smart" (Tap/Hold PTT + follow-up) | "wake" | "type"
     var micMode: String
@@ -110,13 +129,13 @@ class Prefs(context: Context) {
         set(v) = put("mic_mode", v)
     var followUpSeconds: Int get() = int("follow_up_sec", 20); set(v) = put("follow_up_sec", v.coerceIn(0, 60))
     var volumePtt: Boolean get() = bool("volume_ptt", true); set(v) = put("volume_ptt", v)
-    var languages: String get() = str("languages", "en-US,ar-JO"); set(v) = put("languages", v)
-    /** Strict spoken/audio-input & reply language mode: "en" (default, "auto" on an Arabic phone), or any preset/custom BCP-47 code. */
+    var languages: String get() = str("languages", "en-US,ar-DZ"); set(v) = put("languages", v)
+    /** Strict spoken/audio-input & reply language mode: "en" (default, "ar" on an Arabic phone for Algerian Darija), or any preset/custom BCP-47 code. */
     var languageMode: String
-        get() = VoiceLanguages.normalize(sp.getString("language_mode", null) ?: if (Strings.deviceDefault() == Strings.LANG_AR) "auto" else null)
+        get() = VoiceLanguages.normalize(sp.getString("language_mode", null) ?: if (Strings.deviceDefault() == Strings.LANG_AR) "ar-DZ" else null)
         set(v) = put("language_mode", VoiceLanguages.normalize(v))
     val language get() = languageList.first()
-    val languageList get() = languages.split(',').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("en-US", "ar-JO") }
+    val languageList get() = languages.split(',').map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf("en-US", "ar-DZ") }
     var onDeviceSpeech: Boolean get() = bool("on_device_speech", true); set(v) = put("on_device_speech", v)
     /** Android 13+ hardware AEC pipe for SpeechRecognizer so voice works while videos/TTS play out loud. */
     var nativeAecEnabled: Boolean get() = bool("native_aec_enabled", true); set(v) = put("native_aec_enabled", v)

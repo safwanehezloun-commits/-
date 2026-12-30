@@ -804,12 +804,14 @@ object SkydiveInstructions {
         } else ""
         val voice = if (aloud) " Your answers are read out loud, so you may hear your own words. Don't react to them." else ""
         val norm = VoiceLanguages.normalize(languageMode)
-        val langHint = when (norm) {
-            "auto" -> " Reply in the exact language the owner speaks (never mix languages in one reply)."
-            "en" -> ""
+        val iso = VoiceLanguages.iso639Code(norm)
+        val langHint = when {
+            norm == "auto" -> " Reply in the exact language the owner speaks (if Arabic, use natural Algerian Arabic dialect / Darija; never mix languages in one reply)."
+            iso == "ar" -> " Reply naturally in Algerian Arabic dialect (Algerian Darija / الدارجة الجزائرية), friendly and concise."
+            norm == "en" -> ""
             else -> " Reply in ${VoiceLanguages.englishName(norm)}."
         }
-        val aiName = if (VoiceLanguages.iso639Code(norm) == "ar") "بوجمعا" else "Boujemaa"
+        val aiName = if (iso == "ar") "سردينة" else "Sardina"
         return buildString {
             append("You are $aiName (PhoneDive), a capable, hands-on assistant that runs this unlocked ")
             append(if (width > height) "landscape" else "portrait")
