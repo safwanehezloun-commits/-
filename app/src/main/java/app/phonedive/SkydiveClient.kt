@@ -873,7 +873,7 @@ class SkydiveClient(
         confirmBox = box
         onState(AgentState.WAITING, null)
         main.post {
-            svc.overlay.showConfirm(req.text, Prompt.yes(svc, arabic), Prompt.no(svc, arabic), autoProceedSec = 0)
+            svc.overlay.showConfirm(req.text, Prompt.yes(svc, arabic), Prompt.no(svc, arabic))
         }
         svc.voice.sayCue(req.text)
 

@@ -98,6 +98,11 @@ class Prefs(context: Context) {
         get() = Strings.normalize(sp.getString("app_language", null) ?: Strings.deviceDefault())
         set(v) = put("app_language", Strings.normalize(v))
 
+    // ---- App Theme (Dark Graphite / Light Daylight) ----
+    var darkMode: Boolean
+        get() = bool("dark_mode", true)
+        set(v) = put("dark_mode", v)
+
     // ---- Speaking & Voice UX ----
     // "live" (default — Skydive Hands-Free across all providers) | "smart" (Tap/Hold PTT + follow-up) | "wake" | "type"
     var micMode: String

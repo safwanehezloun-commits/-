@@ -789,7 +789,7 @@ class OpenAIRealtimeClient(
         confirmBox = box
         if (!micStreaming && svc.prefs.micMode != "type") setMicActive(true)
         onState(AgentState.WAITING, null)
-        svc.overlay.showConfirm(question, Prompt.yes(svc, arabic), Prompt.no(svc, arabic), autoProceedSec = 0)
+        svc.overlay.showConfirm(question, Prompt.yes(svc, arabic), Prompt.no(svc, arabic))
         svc.voice.sayCue(question)
         val ok = withTimeoutOrNull(CONFIRM_TIMEOUT_MS) { box.await() } ?: false
         confirmBox = null

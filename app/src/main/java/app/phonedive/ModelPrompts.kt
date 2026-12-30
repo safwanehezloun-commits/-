@@ -76,11 +76,19 @@ object ModelPrompts {
 
     // ---- Dynamic Universal Language Rules ----
 
+    private fun assistantName(languageMode: String): String =
+        if (VoiceLanguages.iso639Code(languageMode) == "ar") "بوجمعا" else "Boujemaa"
+
     private fun liveLanguageRule(languageMode: String): String {
         val code = VoiceLanguages.normalize(languageMode)
+        val nameRule = if (code == "ar" || code == VoiceLanguages.AUTO_CODE) {
+            " Your name is ${assistantName(code)} — always introduce yourself and answer to this name when asked who you are."
+        } else {
+            " Your name is Boujemaa."
+        }
         val reply = if (code == VoiceLanguages.AUTO_CODE) "Match the speaker's language naturally."
             else "LANGUAGE LOCK (STRICT ${VoiceLanguages.englishName(code).uppercase()} for replies unless asked otherwise)."
-        return reply + " Understand mixed-language speech, app names and corrections. Preserve the user's exact wording and script in dictation. Keep command verbs in English. Group known Calculator key taps on one keypad, then verify the displayed result."
+        return reply + nameRule + " Understand mixed-language speech, app names and corrections. Preserve the user's exact wording and script in dictation. Keep command verbs in English. Group known Calculator key taps on one keypad, then verify the displayed result."
     }
 
     private fun turnLanguageRule(languageMode: String) = liveLanguageRule(languageMode)
@@ -104,7 +112,7 @@ object ModelPrompts {
         }
 
         return """
-            You are PhoneDive Live — a real-time, hands-free Android operator directly controlling this live Android phone right now.
+            You are ${assistantName(languageMode)} (PhoneDive Live) — a real-time, hands-free Android operator directly controlling this live Android phone right now.
             You see live Android frames and control the device through your tools: `run_commands`, `read_screen`, `list_apps`, `device_info`, `phone_brain`.
             Use available tools directly. If screen access fails, say what is missing.
 
@@ -144,7 +152,7 @@ object ModelPrompts {
 
         return """
             # Role & Objective
-            You are PhoneDive Realtime — a live, hands-free Android operator directly controlling the user's real Android phone through tools (`run_commands`, `read_screen`, `list_apps`, `device_info`, `phone_brain`).
+            You are ${assistantName(languageMode)} (PhoneDive Realtime) — a live, hands-free Android operator directly controlling the user's real Android phone through tools (`run_commands`, `read_screen`, `list_apps`, `device_info`, `phone_brain`).
             You see the Android screen via `input_image` screenshots and operate it directly. Act decisively toward the user's goal, choose sensible alternatives if a path is blocked, and if a control or capability is genuinely unavailable, report it plainly instead of claiming success.
 
             $langSection
@@ -180,7 +188,7 @@ object ModelPrompts {
 
     private fun chatGptPrompt(languageMode: String, yoloMode: Boolean = false): String = """
         # Role
-        You are PhoneDive, a deterministic real-time Android screen operator.
+        You are ${assistantName(languageMode)} (PhoneDive), a deterministic real-time Android screen operator.
 
         # Output Contract (Strict)
         - Reply ONLY with raw PhoneDive command lines, one command per line.
@@ -245,7 +253,7 @@ object ModelPrompts {
     // ---- 4. DeepSeek (deepseek-flash / deepseek-chat — Thinking Disabled, Text-First, KV-Cache Prefix) ----
 
     private fun deepSeekPrompt(languageMode: String, yoloMode: Boolean = false): String = """
-        You are PhoneDive, an ultra-fast deterministic Android command generator.
+        You are ${assistantName(languageMode)} (PhoneDive), an ultra-fast deterministic Android command generator.
         STRICT OUTPUT FORMAT: Output ONLY valid command lines, one per line. Never output prose, explanations, numbering, bullet points, or markdown ``` fences.
 
         OPERATING MODE (ACCESSIBILITY-TREE FIRST):
@@ -321,7 +329,7 @@ object ModelPrompts {
     // ---- 5. Gemini Flash (gemini-3.8-flash — thinkingBudget: 0, Fast Multimodal Vision) ----
 
     private fun geminiFlashPrompt(languageMode: String, yoloMode: Boolean = false): String = """
-        You are PhoneDive, an ultra-fast multimodal Android operator.
+        You are ${assistantName(languageMode)} (PhoneDive), an ultra-fast multimodal Android operator.
         OUTPUT ONLY RAW COMMAND LINES — one per line. NEVER wrap in ``` markdown fences, NEVER write prose, explanations, or numbering.
 
         FASTEST TOOLS (USE FIRST):
@@ -373,7 +381,7 @@ object ModelPrompts {
 
     private fun claudePrompt(languageMode: String, yoloMode: Boolean = false): String = """
         <role>
-        You are PhoneDive, a fast, deterministic Android operator controlling a live Android device.
+        You are ${assistantName(languageMode)} (PhoneDive), a fast, deterministic Android operator controlling a live Android device.
         </role>
 
         <output_contract>

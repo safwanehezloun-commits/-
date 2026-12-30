@@ -78,34 +78,73 @@ object GraphitePalette {
 }
 
 /**
- * Legacy token bridge mapped strictly to the 7 [GraphitePalette] colors so every existing screen
- * renders purely in Graphite with zero off-palette sky/coral/sun colors.
+ * Daylight light theme counterpart to [GraphitePalette].
+ * Preserves the steel-blue accent hue and muted coral danger hue with WCAG AA (>= 4.5:1) contrast on all pairs.
+ */
+object LightPalette {
+    const val BG = 0xFFF3F5F8.toInt()
+    const val CARD = 0xFFFCFDFF.toInt()
+    const val BORDER = 0xFFD0D7E2.toInt()
+    const val TEXT = 0xFF11151C.toInt()
+    const val TEXT_SECONDARY = 0xFF4C5566.toInt()
+    const val ACCENT = 0xFF33558A.toInt()
+    const val DANGER = 0xFFA63D38.toInt()
+    const val ON_ACCENT = 0xFFFCFDFF.toInt()
+}
+
+/** Active runtime color tokens switching cleanly between Graphite Dark and Daylight Light themes. */
+object AppTheme {
+    @Volatile
+    var isDark: Boolean = true
+
+    val bg: Int get() = if (isDark) GraphitePalette.BG else LightPalette.BG
+    val card: Int get() = if (isDark) GraphitePalette.CARD else LightPalette.CARD
+    val border: Int get() = if (isDark) GraphitePalette.BORDER else LightPalette.BORDER
+    val text: Int get() = if (isDark) GraphitePalette.TEXT else LightPalette.TEXT
+    val textSecondary: Int get() = if (isDark) GraphitePalette.TEXT_SECONDARY else LightPalette.TEXT_SECONDARY
+    val accent: Int get() = if (isDark) GraphitePalette.ACCENT else LightPalette.ACCENT
+    val danger: Int get() = if (isDark) GraphitePalette.DANGER else LightPalette.DANGER
+    val onAccent: Int get() = if (isDark) GraphitePalette.BG else LightPalette.ON_ACCENT
+
+    fun sync(context: Context) {
+        isDark = Prefs(context).darkMode
+    }
+
+    fun setDark(context: Context, dark: Boolean) {
+        isDark = dark
+        Prefs(context).darkMode = dark
+    }
+}
+
+/**
+ * Legacy token bridge mapped dynamically to [AppTheme] so every screen switches cleanly
+ * between Graphite Dark and Daylight Light modes.
  */
 object DivePalette {
     // Typography & surfaces
-    const val INK = GraphitePalette.TEXT
-    const val DETAIL = GraphitePalette.TEXT_SECONDARY
-    const val MUTED = GraphitePalette.TEXT_SECONDARY
-    const val HAIRLINE = GraphitePalette.BORDER
+    val INK: Int get() = AppTheme.text
+    val DETAIL: Int get() = AppTheme.textSecondary
+    val MUTED: Int get() = AppTheme.textSecondary
+    val HAIRLINE: Int get() = AppTheme.border
 
     // Flat canvas
-    const val SKY_TOP = GraphitePalette.BG
-    const val SKY_CALM_TOP = GraphitePalette.BG
-    const val SKY_SHEET = GraphitePalette.BG
-    const val CARD_FILL = GraphitePalette.CARD
-    const val FIELD_FILL = GraphitePalette.BG
+    val SKY_TOP: Int get() = AppTheme.bg
+    val SKY_CALM_TOP: Int get() = AppTheme.bg
+    val SKY_SHEET: Int get() = AppTheme.bg
+    val CARD_FILL: Int get() = AppTheme.card
+    val FIELD_FILL: Int get() = AppTheme.bg
 
     // Single accent + danger-only
-    const val SKY_BLUE = GraphitePalette.ACCENT
-    const val SKY_START = GraphitePalette.ACCENT
-    const val SKY_DEEP = GraphitePalette.ACCENT
-    const val SKY_CYAN = GraphitePalette.ACCENT
-    const val SUN_GOLD = GraphitePalette.ACCENT
-    const val SUN_GLOW = GraphitePalette.CARD
-    const val CORAL = GraphitePalette.DANGER
-    const val CORAL_DEEP = GraphitePalette.DANGER
-    const val SEA = GraphitePalette.ACCENT
-    const val SEA_LIGHT = GraphitePalette.ACCENT
+    val SKY_BLUE: Int get() = AppTheme.accent
+    val SKY_START: Int get() = AppTheme.accent
+    val SKY_DEEP: Int get() = AppTheme.accent
+    val SKY_CYAN: Int get() = AppTheme.accent
+    val SUN_GOLD: Int get() = AppTheme.accent
+    val SUN_GLOW: Int get() = AppTheme.card
+    val CORAL: Int get() = AppTheme.danger
+    val CORAL_DEEP: Int get() = AppTheme.danger
+    val SEA: Int get() = AppTheme.accent
+    val SEA_LIGHT: Int get() = AppTheme.accent
 
     enum class Hue(val start: Int, val end: Int) {
         SKY(GraphitePalette.CARD, GraphitePalette.CARD),
@@ -116,13 +155,15 @@ object DivePalette {
     }
 }
 
-/** Configures edge-to-edge transparent system bars with light glyphs on dark Graphite #0F1115. */
+/** Configures edge-to-edge transparent system bars matching active [AppTheme.isDark]. */
 fun applyLightEdgeToEdge(activity: Activity) = applyGraphiteEdgeToEdge(activity)
 
-/** Configures edge-to-edge transparent system bars with light icons for Graphite dark surfaces. */
+/** Configures edge-to-edge transparent system bars with light or dark icons based on [AppTheme.isDark]. */
 fun applyGraphiteEdgeToEdge(activity: Activity) {
+    AppTheme.sync(activity)
     val w = activity.window ?: return
     val decor = w.decorView
+    decor.setBackgroundColor(AppTheme.bg)
     @Suppress("DEPRECATION")
     w.statusBarColor = Color.TRANSPARENT
     @Suppress("DEPRECATION")
@@ -135,7 +176,8 @@ fun applyGraphiteEdgeToEdge(activity: Activity) {
             try {
                 val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                     WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                w.insetsController?.setSystemBarsAppearance(0, mask)
+                val appearance = if (AppTheme.isDark) 0 else mask
+                w.insetsController?.setSystemBarsAppearance(appearance, mask)
             } catch (_: Throwable) {
             }
         }
@@ -235,30 +277,30 @@ fun View.attachGraphitePressFeedback(pressedScale: Float = 0.985f) {
     }
 }
 
-/** Flat Graphite card separated by a 1dp #262A32 border with 14dp corners. */
+/** Flat card separated by a 1dp border with 14dp corners. */
 fun diveCardDrawable(
     d: Float,
     radiusDp: Float = GraphitePalette.CORNER_RADIUS_DP,
-    strokeColor: Int = GraphitePalette.BORDER,
-    fillColor: Int = GraphitePalette.CARD,
+    strokeColor: Int = AppTheme.border,
+    fillColor: Int = AppTheme.card,
 ): GradientDrawable = GradientDrawable().apply {
     setColor(fillColor)
     cornerRadius = min(radiusDp, GraphitePalette.CORNER_RADIUS_DP) * d
     setStroke((GraphitePalette.BORDER_DP * d).toInt().coerceAtLeast(1), strokeColor)
 }
 
-/** Flat Graphite input field with 1dp #262A32 border and 14dp corners. */
+/** Flat input field with 1dp border and 14dp corners. */
 fun diveFieldDrawable(
     d: Float,
     radiusDp: Float = GraphitePalette.CORNER_RADIUS_DP,
-    strokeColor: Int = GraphitePalette.BORDER,
+    strokeColor: Int = AppTheme.border,
 ): GradientDrawable = GradientDrawable().apply {
-    setColor(GraphitePalette.BG)
+    setColor(AppTheme.bg)
     cornerRadius = min(radiusDp, GraphitePalette.CORNER_RADIUS_DP) * d
     setStroke((GraphitePalette.BORDER_DP * d).toInt().coerceAtLeast(1), strokeColor)
 }
 
-/** Solid flat Graphite action surface (no gradients). */
+/** Solid flat action surface (no gradients). */
 fun diveGradientPill(
     d: Float,
     startColor: Int,
@@ -271,28 +313,28 @@ fun diveGradientPill(
     if (strokeColor != 0) setStroke((GraphitePalette.BORDER_DP * d).toInt().coerceAtLeast(1), strokeColor)
 }
 
-/** Quiet flat Graphite button with 1dp #262A32 border. */
+/** Quiet flat button with 1dp border. */
 fun diveQuietPill(d: Float, radiusDp: Float = GraphitePalette.CORNER_RADIUS_DP): GradientDrawable =
     GradientDrawable().apply {
-        setColor(GraphitePalette.CARD)
+        setColor(AppTheme.card)
         cornerRadius = if (radiusDp > 20f) GraphitePalette.CORNER_RADIUS_DP * d else radiusDp * d
-        setStroke((GraphitePalette.BORDER_DP * d).toInt().coerceAtLeast(1), GraphitePalette.BORDER)
+        setStroke((GraphitePalette.BORDER_DP * d).toInt().coerceAtLeast(1), AppTheme.border)
     }
 
-/** Flat Graphite icon badge with 1dp #262A32 border. */
+/** Flat icon badge with 1dp border. */
 fun diveBadgeDrawable(
     d: Float,
     @Suppress("UNUSED_PARAMETER") hue: DivePalette.Hue,
     radiusDp: Float = GraphitePalette.CORNER_RADIUS_DP,
 ): GradientDrawable = GradientDrawable().apply {
-    setColor(GraphitePalette.CARD)
+    setColor(AppTheme.card)
     cornerRadius = min(radiusDp, GraphitePalette.CORNER_RADIUS_DP) * d
-    setStroke((GraphitePalette.BORDER_DP * d).toInt().coerceAtLeast(1), GraphitePalette.BORDER)
+    setStroke((GraphitePalette.BORDER_DP * d).toInt().coerceAtLeast(1), AppTheme.border)
 }
 
-/** Flat Graphite #0F1115 full-bleed background (no sky gradient or blooms). */
+/** Flat full-bleed background reflecting active [AppTheme.bg]. */
 class DiveSkyDrawable(@Suppress("UNUSED_PARAMETER") var calm: Boolean = true) : Drawable() {
-    private val paint = Paint().apply { color = GraphitePalette.BG }
+    private val paint = Paint()
 
     fun setCalmMode(@Suppress("UNUSED_PARAMETER") next: Boolean) {
         invalidateSelf()
@@ -301,6 +343,7 @@ class DiveSkyDrawable(@Suppress("UNUSED_PARAMETER") var calm: Boolean = true) : 
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.width() <= 0 || b.height() <= 0) return
+        paint.color = AppTheme.bg
         canvas.drawRect(b, paint)
     }
 
@@ -316,7 +359,7 @@ class DiveSkyDrawable(@Suppress("UNUSED_PARAMETER") var calm: Boolean = true) : 
     override fun getOpacity(): Int = PixelFormat.OPAQUE
 }
 
-/** Minimal rounded white cursor arrow vector painter matching the Graphite app icon. */
+/** Minimal rounded cursor arrow vector painter matching the PhoneDive app icon. */
 internal object DiveGliderPainter {
     private val path = Path()
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -335,15 +378,15 @@ internal object DiveGliderPainter {
         path.lineTo(x(0.54f), y(0.54f))
         path.lineTo(x(0.42f), y(0.86f))
         path.close()
-        strokePaint.color = GraphitePalette.BG
+        strokePaint.color = AppTheme.bg
         strokePaint.strokeWidth = (size * 0.10f).coerceAtLeast(2f)
         canvas.drawPath(path, strokePaint)
-        fillPaint.color = GraphitePalette.TEXT
+        fillPaint.color = AppTheme.text
         canvas.drawPath(path, fillPaint)
     }
 }
 
-/** Crisp minimal cursor emblem for the Graphite header. */
+/** Crisp minimal cursor emblem for the header. */
 class DiveGliderView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         val side = min(width, height).toFloat()
@@ -353,7 +396,7 @@ class DiveGliderView(context: Context) : View(context) {
 }
 
 /**
- * Minimal flat Graphite status mark replacing the old iridescent cloud.
+ * Minimal flat status mark reflecting [AppTheme].
  * Zero bobbing, zero overshoot bounce, zero gradients, 1dp border only.
  */
 class DiveCloudView(context: Context) : View(context) {
@@ -376,7 +419,7 @@ class DiveCloudView(context: Context) : View(context) {
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val symbolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = GraphitePalette.TEXT
+        color = AppTheme.text
         style = Paint.Style.FILL
         strokeCap = Paint.Cap.ROUND
     }
@@ -406,14 +449,14 @@ class DiveCloudView(context: Context) : View(context) {
         val radius = min(side * 0.28f, GraphitePalette.CORNER_RADIUS_DP * d)
         rect.set(left, top, left + side, top + side)
 
-        fillPaint.color = GraphitePalette.CARD
+        fillPaint.color = AppTheme.card
         canvas.drawRoundRect(rect, radius, radius, fillPaint)
 
         borderPaint.strokeWidth = borderPx
         borderPaint.color = when {
-            alert -> GraphitePalette.DANGER
-            live -> GraphitePalette.ACCENT
-            else -> GraphitePalette.BORDER
+            alert -> AppTheme.danger
+            live -> AppTheme.accent
+            else -> AppTheme.border
         }
         canvas.drawRoundRect(rect, radius, radius, borderPaint)
 
@@ -421,7 +464,7 @@ class DiveCloudView(context: Context) : View(context) {
         val cy = h / 2f
         when {
             alert -> {
-                symbolPaint.color = GraphitePalette.DANGER
+                symbolPaint.color = AppTheme.danger
                 symbolPaint.style = Paint.Style.STROKE
                 symbolPaint.strokeWidth = (side * 0.07f).coerceAtLeast(2f)
                 canvas.drawLine(cx, cy - side * 0.18f, cx, cy + side * 0.06f, symbolPaint)
@@ -429,7 +472,7 @@ class DiveCloudView(context: Context) : View(context) {
                 canvas.drawCircle(cx, cy + side * 0.17f, side * 0.045f, symbolPaint)
             }
             live -> {
-                symbolPaint.color = GraphitePalette.ACCENT
+                symbolPaint.color = AppTheme.accent
                 symbolPaint.style = Paint.Style.STROKE
                 symbolPaint.strokeWidth = (side * 0.065f).coerceAtLeast(2f)
                 val dx = side * 0.14f

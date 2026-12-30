@@ -63,7 +63,11 @@ class MainActivity : Activity() {
     private lateinit var statusDot: View
     private lateinit var statusBadge: TextView
     private lateinit var settingsToggleBtn: ImageView
+    private lateinit var headerLangBtn: TextView
+    private lateinit var headerThemeBtn: ImageView
     private lateinit var settingsDoneBtn: TextView
+    private lateinit var themeModeBar: LinearLayout
+    private lateinit var themeModeHint: TextView
     private lateinit var cockpitPage: LinearLayout
     private lateinit var settingsPage: LinearLayout
     private lateinit var heroChips: LinearLayout
@@ -118,18 +122,19 @@ class MainActivity : Activity() {
     private val d get() = resources.displayMetrics.density
     private fun dp(v: Float) = (v * d).toInt()
 
-    // PhoneDive AppIcon-derived sunlit Sky & Origami Palette
-    private val bgPage = DivePalette.SKY_SHEET
-    private val bgCard = DivePalette.CARD_FILL
-    private val bgField = DivePalette.FIELD_FILL
-    private val strokeSubtle = DivePalette.HAIRLINE
-    private val textPrimary = DivePalette.INK
-    private val textMuted = DivePalette.DETAIL
-    private val textHint = DivePalette.MUTED
-    private val accentBlue = DivePalette.SKY_BLUE
-    private val accentBlueDeep = DivePalette.SKY_DEEP
-    private val accentGreen = DivePalette.SEA
-    private val accentRed = DivePalette.CORAL_DEEP
+    // Dynamic Light / Dark Graphite Palette
+    private val bgPage get() = AppTheme.bg
+    private val bgCard get() = AppTheme.card
+    private val bgField get() = AppTheme.bg
+    private val strokeSubtle get() = AppTheme.border
+    private val textPrimary get() = AppTheme.text
+    private val textMuted get() = AppTheme.textSecondary
+    private val textHint get() = AppTheme.textSecondary
+    private val accentBlue get() = AppTheme.accent
+    private val accentBlueDeep get() = AppTheme.accent
+    private val accentGreen get() = AppTheme.accent
+    private val accentRed get() = AppTheme.danger
+    private val onAccent get() = AppTheme.onAccent
     private val dialogTheme = android.R.style.Theme_DeviceDefault_Dialog_Alert
 
     override fun attachBaseContext(newBase: Context) {
@@ -175,10 +180,12 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        brandRow.addView(DiveGliderView(this), LinearLayout.LayoutParams(dp(30f), dp(30f)).apply { marginEnd = dp(8f) })
+        brandRow.addView(DiveGliderView(this), LinearLayout.LayoutParams(dp(26f), dp(26f)).apply { marginEnd = dp(8f) })
         brandRow.addView(TextView(this).apply {
             text = getString(R.string.app_name)
-            textSize = 22f
+            textSize = 20f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             letterSpacing = -0.025f
             setTextColor(textPrimary)
             setTypeface(typeface, Typeface.BOLD)
@@ -188,7 +195,7 @@ class MainActivity : Activity() {
         statusPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(11f), dp(6f), dp(13f), dp(6f))
+            setPadding(dp(9f), dp(5f), dp(10f), dp(5f))
             background = diveCardDrawable(d, 999f)
             applySkyElevation(3f)
         }
@@ -196,14 +203,57 @@ class MainActivity : Activity() {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accentGreen) }
         }
         statusBadge = TextView(this).apply {
-            textSize = 12f
+            textSize = 11.5f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(textPrimary)
-            setPaddingRelative(dp(7f), 0, 0, 0)
+            setPaddingRelative(dp(6f), 0, 0, 0)
         }
-        statusPill.addView(statusDot, LinearLayout.LayoutParams(dp(8f), dp(8f)))
+        statusPill.addView(statusDot, LinearLayout.LayoutParams(dp(7f), dp(7f)))
         statusPill.addView(statusBadge)
-        header.addView(statusPill, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
+        header.addView(statusPill, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6f) })
+
+        // Quick Language Switcher in header alongside Theme toggle
+        headerLangBtn = TextView(this).apply {
+            val isAr = prefs.appLanguage == Strings.LANG_AR
+            text = getString(if (isAr) R.string.header_lang_to_en else R.string.header_lang_to_ar)
+            contentDescription = getString(R.string.cd_header_language_toggle)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            textSize = 13f
+            gravity = Gravity.CENTER
+            minWidth = dp(48f)
+            minHeight = dp(48f)
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(textPrimary)
+            setPadding(dp(10f), 0, dp(10f), 0)
+            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP)
+            applySkyElevation(0f)
+            attachGraphitePressFeedback(0.95f)
+            setOnClickListener {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                val next = if (prefs.appLanguage == Strings.LANG_AR) Strings.LANG_EN else Strings.LANG_AR
+                switchAppLanguage(next)
+            }
+        }
+        header.addView(headerLangBtn, LinearLayout.LayoutParams(-2, dp(48f)).apply { marginEnd = dp(6f) })
+
+        // Full Dark / Light Mode Toggle in header
+        headerThemeBtn = iconView(
+            if (AppTheme.isDark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode,
+            accentBlueDeep
+        ).apply {
+            contentDescription = getString(if (AppTheme.isDark) R.string.cd_switch_to_light else R.string.cd_switch_to_dark)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP)
+            applySkyElevation(0f)
+            attachGraphitePressFeedback(0.95f)
+            layoutParams = LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { marginEnd = dp(6f) }
+            setOnClickListener {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                setDarkMode(!AppTheme.isDark)
+            }
+        }
+        header.addView(headerThemeBtn)
 
         settingsDoneBtn = TextView(this).apply {
             text = getString(R.string.action_done)
@@ -212,7 +262,7 @@ class MainActivity : Activity() {
             minHeight = dp(48f)
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(accentBlueDeep)
-            setPadding(dp(16f), 0, dp(16f), 0)
+            setPadding(dp(14f), 0, dp(14f), 0)
             background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP)
             applySkyElevation(0f)
             setOnClickListener { setSettingsVisible(false) }
@@ -263,7 +313,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(4f), 0, dp(4f))
         }
         heroCloud = DiveCloudView(this)
-        heroStage.addView(heroCloud, LinearLayout.LayoutParams(dp(184f), dp(184f)).apply { bottomMargin = dp(6f) })
+        heroStage.addView(heroCloud, LinearLayout.LayoutParams(dp(120f), dp(120f)).apply { bottomMargin = dp(8f) })
 
         heroHeadline = TextView(this).apply {
             text = getString(R.string.hero_headline_ready)
@@ -320,7 +370,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPaddingRelative(dp(20f), dp(6f), dp(6f), dp(6f))
-            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.BORDER, bgField)
+            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle, bgField)
             applySkyElevation(0f)
         }
         val quickInput = EditText(this).apply {
@@ -333,11 +383,11 @@ class MainActivity : Activity() {
             background = null
             setPaddingRelative(0, dp(9f), dp(8f), dp(9f))
         }
-        val runBtn = iconView(R.drawable.ic_send, GraphitePalette.BG).apply {
+        val runBtn = iconView(R.drawable.ic_send, onAccent).apply {
             contentDescription = getString(R.string.btn_run)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             setPadding(dp(11f), dp(11f), dp(11f), dp(11f))
-            background = diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+            background = diveGradientPill(d, accentBlue, accentBlue, GraphitePalette.CORNER_RADIUS_DP)
             alpha = 0.4f
             setOnClickListener {
                 val t = quickInput.text.toString().trim()
@@ -387,7 +437,13 @@ class MainActivity : Activity() {
         appLangBar = segmentedContainer()
         appLangCard.addView(appLangBar, lp(bottom = 6))
         appLangHint = mutedText("")
-        appLangCard.addView(appLangHint)
+        appLangCard.addView(appLangHint, lp(bottom = 12))
+        appLangCard.addView(divider(), lp(bottom = 12))
+        appLangCard.addView(rowLabel(getString(R.string.label_appearance)), lp(bottom = 6))
+        themeModeBar = segmentedContainer()
+        appLangCard.addView(themeModeBar, lp(bottom = 6))
+        themeModeHint = mutedText("")
+        appLangCard.addView(themeModeHint)
         settingsPage.addView(appLangCard, lp(bottom = 18))
 
         // ---- Section 1: Model ----
@@ -525,7 +581,7 @@ class MainActivity : Activity() {
         val recRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val macroName = cleanInput(getString(R.string.hint_name), "")
         val recBtn = TextView(this).apply {
-            text = getString(R.string.btn_record); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(GraphitePalette.BG)
+            text = getString(R.string.btn_record); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(onAccent)
             setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
             background = rounded(accentRed, GraphitePalette.CORNER_RADIUS_DP)
             setOnClickListener {
@@ -554,7 +610,7 @@ class MainActivity : Activity() {
         noteCard.addView(noteApp, lp(bottom = 6))
         val saveNoteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val saveNoteBtn = TextView(this).apply {
-            text = getString(R.string.btn_add); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(GraphitePalette.BG)
+            text = getString(R.string.btn_add); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(onAccent)
             setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
             background = rounded(accentBlue, GraphitePalette.CORNER_RADIUS_DP)
             setOnClickListener {
@@ -840,11 +896,11 @@ class MainActivity : Activity() {
             else -> R.string.btn_start_diving
         })
         startButton.background = when {
-            !access -> diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.BORDER, GraphitePalette.CARD)
-            on -> diveGradientPill(d, GraphitePalette.DANGER, GraphitePalette.DANGER, GraphitePalette.CORNER_RADIUS_DP)
-            else -> diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+            !access -> diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle, bgCard)
+            on -> diveGradientPill(d, accentRed, accentRed, GraphitePalette.CORNER_RADIUS_DP)
+            else -> diveGradientPill(d, accentBlue, accentBlue, GraphitePalette.CORNER_RADIUS_DP)
         }
-        startButton.setTextColor(if (!access) GraphitePalette.TEXT else GraphitePalette.BG)
+        startButton.setTextColor(if (!access) textPrimary else onAccent)
         startButton.applySkyElevation(0f)
 
         renderSetupBanner(access, mic)
@@ -863,6 +919,21 @@ class MainActivity : Activity() {
         renderMemory()
     }
 
+    private fun switchAppLanguage(code: String) {
+        if (prefs.appLanguage == code) return
+        prefs.appLanguage = code
+        PhoneDiveWidget.updateAll(this)
+        TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
+        AgentService.instance?.applySettings()
+        recreate()
+    }
+
+    private fun setDarkMode(dark: Boolean) {
+        if (AppTheme.isDark == dark && prefs.darkMode == dark) return
+        AppTheme.setDark(this, dark)
+        recreate()
+    }
+
     private fun renderAppLanguageControls() {
         appLangBar.removeAllViews()
         listOf(
@@ -870,16 +941,24 @@ class MainActivity : Activity() {
             Strings.LANG_AR to getString(R.string.lang_arabic),
         ).forEach { (code, label) ->
             appLangBar.addView(segmentBtn(label, prefs.appLanguage == code) {
-                if (prefs.appLanguage == code) return@segmentBtn
-                prefs.appLanguage = code
-                PhoneDiveWidget.updateAll(this)
-                TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
-                AgentService.instance?.applySettings()
-                recreate()
+                switchAppLanguage(code)
             })
         }
         appLangHint.text = getString(
             if (prefs.appLanguage == Strings.LANG_AR) R.string.hint_app_language_ar else R.string.hint_app_language_en
+        )
+
+        themeModeBar.removeAllViews()
+        listOf(
+            true to getString(R.string.theme_dark),
+            false to getString(R.string.theme_light),
+        ).forEach { (dark, label) ->
+            themeModeBar.addView(segmentBtn(label, AppTheme.isDark == dark) {
+                setDarkMode(dark)
+            })
+        }
+        themeModeHint.text = getString(
+            if (AppTheme.isDark) R.string.hint_theme_dark else R.string.hint_theme_light
         )
     }
 
@@ -999,7 +1078,7 @@ class MainActivity : Activity() {
     private fun currentStepView(step: SetupStep, animateEntries: Boolean = false) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(15f), dp(14f), dp(15f), dp(14f))
-        background = diveFieldDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.BORDER)
+        background = diveFieldDrawable(d, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle)
         addView(TextView(this@MainActivity).apply {
             text = getString(step.titleRes); textSize = 16f; setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
         }, lp(bottom = 4))
@@ -1146,7 +1225,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
-            background = rounded(GraphitePalette.BG, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle)
+            background = rounded(bgField, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle)
             addView(iconView(Assistants.provider(provider).icon, accentBlue), LinearLayout.LayoutParams(dp(24f), dp(24f)).apply { marginEnd = dp(12f) })
             addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1156,9 +1235,9 @@ class MainActivity : Activity() {
                         text = name; textSize = 15f; setTextColor(textPrimary); setTypeface(typeface, Typeface.BOLD)
                     })
                     if (badge != null) addView(TextView(this@MainActivity).apply {
-                        text = badge; textSize = 11f; setTextColor(GraphitePalette.BG); setTypeface(typeface, Typeface.BOLD)
+                        text = badge; textSize = 11f; setTextColor(onAccent); setTypeface(typeface, Typeface.BOLD)
                         setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
-                        background = rounded(GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+                        background = rounded(accentBlue, GraphitePalette.CORNER_RADIUS_DP)
                     }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8f) })
                 })
                 addView(TextView(this@MainActivity).apply { text = about; textSize = 12.5f; setTextColor(textMuted) }, lp(top = 2))
@@ -1223,7 +1302,7 @@ class MainActivity : Activity() {
             setImageResource(picture)
             adjustViewBounds = true
             contentDescription = getString(description)
-            background = rounded(GraphitePalette.CARD, GraphitePalette.CORNER_RADIUS_DP)
+            background = rounded(bgCard, GraphitePalette.CORNER_RADIUS_DP)
             foreground = rounded(Color.TRANSPARENT, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle)
             clipToOutline = true
         }
@@ -1403,7 +1482,7 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(48f)
         setPaddingRelative(dp(if (primary) 16f else 13f), 0, dp(if (menu) 9f else 15f), 0)
-        background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, if (primary) GraphitePalette.ACCENT else GraphitePalette.BORDER, bgCard)
+        background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, if (primary) accentBlue else strokeSubtle, bgCard)
         applySkyElevation(0f)
         val iconSize = dp(if (primary) 20f else 17f)
         addView(iconView(icon, if (primary) accentBlueDeep else textMuted), LinearLayout.LayoutParams(iconSize, iconSize).apply { marginEnd = dp(8f) })
@@ -1504,7 +1583,7 @@ class MainActivity : Activity() {
         val cardBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.DANGER, GraphitePalette.CARD)
+            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, accentRed, bgCard)
             applySkyElevation(0f)
         }
         val titleRes = when (fault.code) {
@@ -1571,9 +1650,9 @@ class MainActivity : Activity() {
             text = actionText
             textSize = 12.5f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(GraphitePalette.BG)
+            setTextColor(onAccent)
             setPadding(dp(14f), dp(8f), dp(14f), dp(8f))
-            background = diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+            background = diveGradientPill(d, accentBlue, accentBlue, GraphitePalette.CORNER_RADIUS_DP)
             setOnClickListener { actionClick() }
         })
         cardBox.addView(btnRow)
@@ -1602,9 +1681,9 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12f), dp(11f), dp(12f), dp(11f))
                 background = rounded(
-                    if (active) GraphitePalette.BG else Color.TRANSPARENT,
+                    if (active) bgField else Color.TRANSPARENT,
                     GraphitePalette.CORNER_RADIUS_DP,
-                    if (active) GraphitePalette.ACCENT else 0
+                    if (active) accentBlue else 0
                 )
                 setOnClickListener {
                     prefs.provider = id
@@ -1618,7 +1697,7 @@ class MainActivity : Activity() {
             val dot = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(if (active) accentBlue else GraphitePalette.BORDER)
+                    setColor(if (active) accentBlue else strokeSubtle)
                 }
             }
             row.addView(dot, LinearLayout.LayoutParams(dp(9f), dp(9f)).apply { marginEnd = dp(10f) })
@@ -1741,7 +1820,7 @@ class MainActivity : Activity() {
             "chatgpt" -> {
                 val btn = pillButton(
                     getString(if (prefs.chatGptSignedIn) R.string.btn_sign_out else R.string.btn_signin_chatgpt),
-                    if (prefs.chatGptSignedIn) GraphitePalette.BORDER else GraphitePalette.ACCENT
+                    if (prefs.chatGptSignedIn) strokeSubtle else accentBlue
                 ) {
                     if (prefs.chatGptSignedIn) {
                         scope.launch { chatGptAuth.signOut(); refresh() }
@@ -2535,16 +2614,16 @@ class MainActivity : Activity() {
     private fun segmentedContainer() = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
-        background = rounded(GraphitePalette.BG, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle)
+        background = rounded(bgField, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle)
     }
 
     private fun segmentBtn(label: String, active: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = label; textSize = 13f; gravity = Gravity.CENTER
         minHeight = dp(48f)
         setTypeface(typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
-        setTextColor(if (active) GraphitePalette.BG else textPrimary)
+        setTextColor(if (active) onAccent else textPrimary)
         setPadding(0, dp(8f), 0, dp(8f))
-        background = if (active) diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP) else null
+        background = if (active) diveGradientPill(d, accentBlue, accentBlue, GraphitePalette.CORNER_RADIUS_DP) else null
         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         attachGraphitePressFeedback(0.975f)
         setOnClickListener { onClick() }
@@ -2595,10 +2674,10 @@ class MainActivity : Activity() {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         addView(field, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8f) })
         addView(TextView(this@MainActivity).apply {
-            text = btnLabel; textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(GraphitePalette.BG)
+            text = btnLabel; textSize = 13f; setTypeface(typeface, Typeface.BOLD); setTextColor(onAccent)
             minHeight = dp(48f); gravity = Gravity.CENTER
             setPadding(dp(16f), dp(10f), dp(16f), dp(10f))
-            background = diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+            background = diveGradientPill(d, accentBlue, accentBlue, GraphitePalette.CORNER_RADIUS_DP)
             setOnClickListener { onSave() }
         })
     }
@@ -2606,13 +2685,13 @@ class MainActivity : Activity() {
     private fun pillButton(label: String, color: Int, large: Boolean = false, onClick: () -> Unit) = Button(this).apply {
         val isAccentFill = color == accentBlue || color == accentRed || color == accentGreen
         text = label; isAllCaps = false; textSize = if (large) 16.5f else 15f
-        setTextColor(if (isAccentFill) GraphitePalette.BG else GraphitePalette.TEXT)
+        setTextColor(if (isAccentFill) onAccent else textPrimary)
         setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
         minHeight = dp(if (large) 56f else 48f)
         background = when (color) {
-            accentBlue, accentGreen -> diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
-            accentRed -> diveGradientPill(d, GraphitePalette.DANGER, GraphitePalette.DANGER, GraphitePalette.CORNER_RADIUS_DP)
-            else -> diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.BORDER, color)
+            accentBlue, accentGreen -> diveGradientPill(d, accentBlue, accentBlue, GraphitePalette.CORNER_RADIUS_DP)
+            accentRed -> diveGradientPill(d, accentRed, accentRed, GraphitePalette.CORNER_RADIUS_DP)
+            else -> diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle, color)
         }
         applySkyElevation(0f)
         setPadding(dp(20f), dp(if (large) 14f else 12f), dp(20f), dp(if (large) 14f else 12f))

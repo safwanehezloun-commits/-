@@ -1290,14 +1290,14 @@ class Agent(private val svc: AgentService) {
         svc.overlay.state(AgentState.WAITING)
         val box = CompletableDeferred<String>()
         reply = box
-        if (confirm) svc.overlay.showConfirm(question, Prompt.yes(svc, userArabic), Prompt.no(svc, userArabic), autoProceedSec = 0)
-        else svc.overlay.agentText(question, 30000)
+        if (confirm) svc.overlay.showConfirm(question, Prompt.yes(svc, userArabic), Prompt.no(svc, userArabic))
+        else svc.overlay.agentText(question, ASK_TIMEOUT_MS)
         svc.wake.stop()
         try {
             svc.voice.say(question) {
                 if (reply === box && prefs.micMode != "type") svc.voice.start(oneShot = false)
             }
-            return withTimeoutOrNull(45_000L) { box.await() }
+            return withTimeoutOrNull(ASK_TIMEOUT_MS) { box.await() }
         } finally {
             if (reply === box) {
                 reply = null
@@ -1320,6 +1320,7 @@ class Agent(private val svc: AgentService) {
         const val TAG = "PhoneDive"
         const val MAX_TURNS = 30
         const val MAX_TASK_MS = 15 * 60_000L
+        const val ASK_TIMEOUT_MS = 45_000L
         const val EARLY_OPEN_STABLE_MS = 300L
     }
 }

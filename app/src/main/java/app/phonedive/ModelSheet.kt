@@ -60,7 +60,7 @@ fun Activity.showChoices(anchor: View, choices: List<Choice>) {
     }
     val width = px(if (choices.any { it.detail.isNotEmpty() }) 292f else 232f)
     val popup = PopupWindow(scroll, width, WindowManager.LayoutParams.WRAP_CONTENT, true).apply {
-        setBackgroundDrawable(diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.BORDER, GraphitePalette.CARD))
+        setBackgroundDrawable(diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, AppTheme.border, AppTheme.card))
         elevation = 0f
         isOutsideTouchable = true
     }
@@ -71,7 +71,7 @@ fun Activity.showChoices(anchor: View, choices: List<Choice>) {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = px(48f)
             setPadding(px(12f), px(9f), px(12f), px(9f))
-            if (choice.selected) background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.ACCENT, GraphitePalette.BG)
+            if (choice.selected) background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, AppTheme.accent, AppTheme.bg)
             isSelected = choice.selected
             setOnClickListener {
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -154,14 +154,14 @@ class ModelSheet(
             orientation = LinearLayout.VERTICAL
             layoutDirection = activity.window.decorView.layoutDirection
             background = GradientDrawable().apply {
-                setColor(GraphitePalette.CARD)
-                setStroke(maxOf(1, (GraphitePalette.BORDER_DP * d).toInt()), GraphitePalette.BORDER)
+                setColor(AppTheme.card)
+                setStroke(maxOf(1, (GraphitePalette.BORDER_DP * d).toInt()), AppTheme.border)
                 val r = GraphitePalette.CORNER_RADIUS_DP * d
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
             }
             setPadding(dp(12f), dp(10f), dp(16f), dp(12f))
             addView(View(activity).apply {
-                background = GradientDrawable().apply { cornerRadius = 99f * d; setColor(GraphitePalette.BORDER) }
+                background = GradientDrawable().apply { cornerRadius = 99f * d; setColor(AppTheme.border) }
             }, LinearLayout.LayoutParams(dp(38f), dp(4f)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12f) })
             addView(columns, LinearLayout.LayoutParams(-1, fullHeight))
             setOnApplyWindowInsetsListener { v, insets ->
@@ -200,7 +200,7 @@ class ModelSheet(
                 minimumHeight = dp(56f)
                 contentDescription = p.title
                 isSelected = open
-                if (open) background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.ACCENT, GraphitePalette.BG)
+                if (open) background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, AppTheme.accent, AppTheme.bg)
                 addView(activity.iconView(p.icon, if (open || active) DivePalette.SKY_DEEP else DivePalette.DETAIL),
                     LinearLayout.LayoutParams(dp(22f), dp(22f)))
                 addView(TextView(activity).apply {
@@ -284,7 +284,7 @@ class ModelSheet(
         minimumHeight = dp(50f)
         setPadding(dp(14f), dp(9f), dp(12f), dp(9f))
         isSelected = selected
-        background = if (selected) diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.ACCENT, GraphitePalette.BG) else null
+        background = if (selected) diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, AppTheme.accent, AppTheme.bg) else null
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4f) }
         val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(text(name, 15f, DivePalette.INK, bold = selected))
@@ -298,7 +298,7 @@ class ModelSheet(
     private fun addOptions() {
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.BORDER, GraphitePalette.BG)
+            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, AppTheme.border, AppTheme.bg)
         }
         reasoning()?.let { (value, choices) ->
             card.addView(optionRow(str(R.string.label_reasoning), value) { row -> activity.showChoices(row, choices) })
@@ -403,7 +403,7 @@ class ModelSheet(
             setTextColor(DivePalette.INK)
             setHintTextColor(DivePalette.MUTED)
             setPadding(dp(14f), dp(13f), dp(14f), dp(13f))
-            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, GraphitePalette.BORDER, GraphitePalette.BG)
+            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, AppTheme.border, AppTheme.bg)
             maskSecret()
         }
         body.addView(field, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10f) })
@@ -427,8 +427,8 @@ class ModelSheet(
         gravity = Gravity.CENTER
         minHeight = dp(48f)
         setTypeface(typeface, Typeface.BOLD)
-        setTextColor(GraphitePalette.BG)
-        background = diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+        setTextColor(AppTheme.onAccent)
+        background = diveGradientPill(d, AppTheme.accent, AppTheme.accent, GraphitePalette.CORNER_RADIUS_DP)
         layoutParams = LinearLayout.LayoutParams(-1, -2)
         setOnClickListener { onClick() }
     }

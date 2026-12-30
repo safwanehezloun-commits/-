@@ -97,7 +97,6 @@ class Overlay(private val svc: AgentService) {
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
@@ -240,8 +239,14 @@ class Overlay(private val svc: AgentService) {
         header.addView(smallBtn("✕", uiRes.getString(R.string.cd_overlay_close)) { hideAnswer() })
         box.addView(header)
 
-        // Scrollable answer body.
-        val scroll = ScrollView(svc).apply {
+        // Scrollable answer body capped at 55% of screen height (E01) so follow-up input stays visible.
+        val maxAnswerH = (sh * 0.55f).toInt().coerceAtLeast(dp(120f).toInt())
+        val scroll = object : ScrollView(svc) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val capped = View.MeasureSpec.makeMeasureSpec(maxAnswerH, View.MeasureSpec.AT_MOST)
+                super.onMeasure(widthMeasureSpec, capped)
+            }
+        }.apply {
             isVerticalScrollBarEnabled = true
             addView(TextView(svc).apply {
                 this.text = text
@@ -297,18 +302,28 @@ class Overlay(private val svc: AgentService) {
         followRow.addView(sendBtn)
         box.addView(followRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6f).toInt() })
 
-        // Smart placement: avoid covering the anchored element AND avoid colliding with the right-edge pill!
+        // Start non-focusable (E07) so Back still works in the underlying app; unlock focus when tapping input.
         val placeAtTop = anchorBounds == null || anchorBounds.centerY() > sh / 2
         val params = WindowManager.LayoutParams(
             (sw * 0.92f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = if (placeAtTop) dp(72f).toInt() else (sh * 0.70f).toInt()
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
             title = "PhoneDive answer"
+        }
+        input.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN && (params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) {
+                params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+                runCatching { wm.updateViewLayout(box, params) }
+                input.post { input.requestFocus() }
+            }
+            false
         }
 
         // Drag header to reposition anywhere vertically.
@@ -471,13 +486,12 @@ class Overlay(private val svc: AgentService) {
         runCatching { wm.addView(box, params); commandBar = box; input.requestFocus() }
     }
 
-    // ---- Confirm Card (Skydive-style 6s auto-proceed countdown or manual explicit confirm for passwords) ----
+    // ---- Confirm Card (Explicit Manual User Approval Only — E02) ----
 
-    fun showConfirm(question: String, yes: String, no: String, autoProceedSec: Int = 6) = main.post {
+    fun showConfirm(question: String, yes: String, no: String) = main.post {
         hideConfirmNow()
         val uiRes = Strings.of(svc, svc.prefs)
         val rtl = Words.hasArabic(question) || Strings.isRtl(svc.prefs.appLanguage)
-        val isAuto = autoProceedSec > 0
         val box = LinearLayout(svc).apply {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             contentDescription = uiRes.getString(R.string.cd_overlay_confirm_card)
@@ -485,7 +499,7 @@ class Overlay(private val svc: AgentService) {
             val pad = dp(16f).toInt(); setPadding(pad, pad, pad, dp(12f).toInt())
             background = GradientDrawable().apply {
                 setColor(GraphitePalette.CARD)
-                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), if (isAuto) GraphitePalette.BORDER else GraphitePalette.DANGER)
+                setStroke(maxOf(1, dp(GraphitePalette.BORDER_DP).toInt()), GraphitePalette.DANGER)
                 cornerRadius = dp(GraphitePalette.CORNER_RADIUS_DP)
             }
             layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
@@ -495,29 +509,12 @@ class Overlay(private val svc: AgentService) {
             textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
         })
         val subtitle = TextView(svc).apply {
-            text = if (isAuto) uiRes.getString(R.string.confirm_countdown_fmt, autoProceedSec)
-                   else uiRes.getString(R.string.confirm_say_yes_no)
-            textSize = 12.5f; setTextColor(if (isAuto) GraphitePalette.TEXT_SECONDARY else GraphitePalette.DANGER)
+            text = uiRes.getString(R.string.confirm_say_yes_no)
+            textSize = 12.5f; setTextColor(GraphitePalette.DANGER)
             textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
             setPadding(0, dp(4f).toInt(), 0, 0)
         }
         box.addView(subtitle)
-
-        var progressFill: View? = null
-        if (isAuto) {
-            val track = LinearLayout(svc).apply {
-                background = GradientDrawable().apply { setColor(GraphitePalette.BG); cornerRadius = dp(4f) }
-            }
-            val fill = View(svc).apply {
-                background = GradientDrawable().apply {
-                    setColor(GraphitePalette.ACCENT)
-                    cornerRadius = dp(4f)
-                }
-            }
-            track.addView(fill, LinearLayout.LayoutParams(0, dp(6f).toInt(), 1f))
-            box.addView(track, LinearLayout.LayoutParams(-1, dp(6f).toInt()).apply { topMargin = dp(10f).toInt() })
-            progressFill = fill
-        }
 
         val row = LinearLayout(svc).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
         fun button(label: String, color: Int, answer: Boolean) = Button(svc).apply {
@@ -525,57 +522,28 @@ class Overlay(private val svc: AgentService) {
             setTextColor(GraphitePalette.BG)
             minimumHeight = dp(48f).toInt()
             background = GradientDrawable().apply { setColor(color); cornerRadius = dp(GraphitePalette.CORNER_RADIUS_DP) }
+            // Brief 400ms mis-tap guard per PhoneDive 3.0 requirements.
+            isEnabled = false
+            alpha = 0.65f
+            postDelayed({ isEnabled = true; alpha = 1f }, 400L)
             setOnClickListener { hideConfirm(); svc.agent.confirmTapped(answer) }
         }
-        val cancelLabel = if (isAuto) uiRes.getString(R.string.btn_cancel) else no
-        val proceedLabel = if (isAuto) uiRes.getString(R.string.confirm_proceed_now) else yes
         row.addView(
-            button(cancelLabel, GraphitePalette.DANGER, false),
+            button(no, GraphitePalette.DANGER, false),
             LinearLayout.LayoutParams(0, dp(48f).toInt(), 1f).apply { marginEnd = dp(10f).toInt() }
         )
         row.addView(
-            button(proceedLabel, GraphitePalette.ACCENT, true),
+            button(yes, GraphitePalette.ACCENT, true),
             LinearLayout.LayoutParams(0, dp(48f).toInt(), 1f)
         )
         box.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12f).toInt() })
         val p = WindowManager.LayoutParams(
-            (svc.screen.size().first * 0.9f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
+            (svc.screen.size().first * 0.92f).toInt(), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = dp(120f).toInt(); title = "PhoneDive confirm" }
         runCatching { wm.addView(box, p); confirmCard = box }
-
-        if (isAuto) {
-            val totalMs = autoProceedSec * 1000L
-            val startedAt = SystemClock.uptimeMillis()
-            val anim = ValueAnimator.ofFloat(1f, 0f).apply {
-                duration = totalMs
-                interpolator = android.view.animation.LinearInterpolator()
-                addUpdateListener { va ->
-                    val frac = (va.animatedValue as Float).coerceIn(0f, 1f)
-                    progressFill?.let { f ->
-                        val lp = f.layoutParams as? LinearLayout.LayoutParams ?: return@let
-                        lp.weight = frac.coerceAtLeast(0.001f)
-                        f.layoutParams = lp
-                        (f.parent as? LinearLayout)?.weightSum = 1f
-                    }
-                }
-                start()
-            }
-            confirmAnimator = anim
-            val tick = object : Runnable {
-                override fun run() {
-                    if (confirmCard == null) return
-                    val leftMs = totalMs - (SystemClock.uptimeMillis() - startedAt)
-                    val secLeft = ((leftMs + 999L) / 1000L).toInt().coerceAtLeast(0)
-                    subtitle.text = uiRes.getString(R.string.confirm_countdown_fmt, secLeft)
-                    if (leftMs > 0L) main.postDelayed(this, 250L)
-                }
-            }
-            confirmTick = tick
-            main.postDelayed(tick, 250L)
-        }
     }
 
     private fun hideConfirmNow() {
@@ -617,9 +585,28 @@ class Overlay(private val svc: AgentService) {
 
     // ---- State & Visual Dispatch ----
 
+    private fun updateKeepScreenOn(state: AgentState) {
+        if (!shown) return
+        val keepOn = state == AgentState.THINKING || state == AgentState.ACTING ||
+            state == AgentState.WAITING || state == AgentState.RECORDING || state == AgentState.FINISHING
+        val lp = canvasView.layoutParams as? WindowManager.LayoutParams ?: return
+        val current = (lp.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
+        if (current == keepOn) return
+        lp.flags = if (keepOn) lp.flags or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                   else lp.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON.inv()
+        runCatching { wm.updateViewLayout(canvasView, lp) }
+    }
+
     private var lastChange = 0L
     private var pending: AgentState? = null
-    private val applyPending = Runnable { pending?.let { pending = null; lastChange = SystemClock.uptimeMillis(); pill.show(it, null) } }
+    private val applyPending = Runnable {
+        pending?.let {
+            pending = null
+            lastChange = SystemClock.uptimeMillis()
+            pill.show(it, null)
+            updateKeepScreenOn(it)
+        }
+    }
 
     fun state(s: AgentState) = main.post {
         if ((pending ?: pill.state) == s) return@post

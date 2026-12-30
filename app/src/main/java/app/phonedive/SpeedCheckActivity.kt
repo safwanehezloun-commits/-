@@ -93,9 +93,9 @@ class SpeedCheckActivity : Activity() {
         runBtn = Button(this).apply {
             text = getString(R.string.speedcheck_run)
             isAllCaps = false
-            setTextColor(GraphitePalette.BG)
+            setTextColor(AppTheme.onAccent)
             setTypeface(typeface, Typeface.BOLD)
-            background = diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+            background = diveGradientPill(d, AppTheme.accent, AppTheme.accent, GraphitePalette.CORNER_RADIUS_DP)
             applySkyElevation(0f)
             setOnClickListener { startBenchmark() }
         }
@@ -193,9 +193,9 @@ class SpeedCheckActivity : Activity() {
         val btn = Button(this).apply {
             text = "Tap target"
             isAllCaps = false
-            setTextColor(GraphitePalette.BG)
+            setTextColor(AppTheme.onAccent)
             setTypeface(typeface, Typeface.BOLD)
-            background = diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, GraphitePalette.CORNER_RADIUS_DP)
+            background = diveGradientPill(d, AppTheme.accent, AppTheme.accent, GraphitePalette.CORNER_RADIUS_DP)
             setOnClickListener { hits += SystemClock.uptimeMillis() }
         }
         stage.addView(btn, FrameLayout.LayoutParams(dp(200f), dp(64f), Gravity.CENTER))
@@ -273,8 +273,8 @@ class SpeedCheckActivity : Activity() {
         for (i in 1..30) {
             row.addView(TextView(this).apply {
                 text = "Card $i"
-                textSize = 14f; setTextColor(GraphitePalette.BG); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
-                background = diveGradientPill(d, GraphitePalette.ACCENT, GraphitePalette.ACCENT, radiusDp = GraphitePalette.CORNER_RADIUS_DP)
+                textSize = 14f; setTextColor(AppTheme.onAccent); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+                background = diveGradientPill(d, AppTheme.accent, AppTheme.accent, radiusDp = GraphitePalette.CORNER_RADIUS_DP)
             }, LinearLayout.LayoutParams(dp(110f), dp(80f)).apply { marginEnd = dp(10f) })
         }
         hScroll.addView(row)

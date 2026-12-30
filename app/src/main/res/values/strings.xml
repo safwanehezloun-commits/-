@@ -3,14 +3,19 @@
     <string name="service_name">PhoneDive Controls</string>
     <string name="service_description">Lets PhoneDive read the screen, capture app windows, and tap, drag, scroll and type when you ask. Nothing runs until you trigger PhoneDive.</string>
     <string name="notif_service_name">PhoneDive Phone Brain</string>
-    <string name="text_action_label">Ask PhoneDive</string>
+    <string name="text_action_label">Ask Boujemaa</string>
 
     <!-- Status & Header -->
     <string name="status_active">Active</string>
     <string name="status_ready">Ready</string>
     <string name="status_setup">Setup</string>
-    <string name="hero_headline_ready">Ready when you are</string>
-    <string name="hero_headline_active">PhoneDive is live</string>
+    <string name="hero_headline_ready">Boujemaa is ready</string>
+    <string name="hero_headline_active">Boujemaa is live</string>
+    <string name="header_lang_to_ar">ع</string>
+    <string name="header_lang_to_en">EN</string>
+    <string name="cd_header_language_toggle">Switch interface language</string>
+    <string name="cd_switch_to_light">Switch to light mode</string>
+    <string name="cd_switch_to_dark">Switch to dark mode</string>
     <string name="action_done">Done</string>
 
     <!-- Hero & Quick Run -->
@@ -86,6 +91,11 @@
     <string name="lang_english">English</string>
     <string name="lang_arabic">العربية</string>
     <string name="lang_auto">Auto</string>
+    <string name="label_appearance">Appearance</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="hint_theme_dark">Dark Graphite theme for comfortable nighttime readability.</string>
+    <string name="hint_theme_light">Crisp Daylight theme for bright environments.</string>
     <string name="section_model">MODEL</string>
     <string name="section_voice">VOICE</string>
     <string name="section_required_access">REQUIRED ACCESS &amp; KEEP-ALIVE</string>
@@ -144,7 +154,7 @@
     <string name="quick_status_starting_fmt">Starting \"%1$s\"</string>
     <string name="quick_status_paused_fmt">Paused: \"%1$s\". Say continue to resume.</string>
     <string name="quick_status_last_fmt">Last action: %1$s</string>
-    <string name="quick_status_idle">Ready and listening.</string>
+    <string name="quick_status_idle">Boujemaa is ready and listening.</string>
     <string name="toast_saved">Saved</string>
     <string name="btn_sign_out">Sign out</string>
     <string name="gemini_live_model_1_desc">Usage limits depend on your Google AI Studio project.</string>
@@ -333,13 +343,13 @@
 
     <!-- Foreground Notification, Tile, Widget & Voice -->
     <string name="notif_channel_session">PhoneDive session</string>
-    <string name="notif_listening_title">PhoneDive is listening</string>
-    <string name="notif_listening_text">Talk to it at any time. Tap End to stop.</string>
+    <string name="notif_listening_title">Boujemaa is listening</string>
+    <string name="notif_listening_text">Talk to Boujemaa at any time. Tap End to stop.</string>
     <string name="notif_action_end">End</string>
     <string name="tile_set_up">Set up</string>
     <string name="tile_active">Active</string>
     <string name="tile_tap_to_talk">Tap to talk</string>
-    <string name="widget_ask_phonedive">Ask PhoneDive</string>
+    <string name="widget_ask_phonedive">Ask Boujemaa</string>
     <string name="voice_gemini_failed">Gemini transcription failed. PhoneDive uses Android speech for now.</string>
     <string name="voice_mic_missing">Microphone permission is missing. Allow microphone in PhoneDive.</string>
 
@@ -456,5 +466,5 @@
     <string name="cd_overlay_speak">Read answer aloud</string>
     <string name="cd_overlay_confirm_card">Confirmation required</string>
     <string name="cd_overlay_command_bar">Quick command bar</string>
-    <string name="cd_overlay_answer_card">PhoneDive answer card</string>
+    <string name="cd_overlay_answer_card">Boujemaa answer card</string>
 </resources>

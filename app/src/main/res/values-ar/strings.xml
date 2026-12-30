@@ -3,14 +3,19 @@
     <string name="service_name">تحكم PhoneDive</string>
     <string name="service_description">يسمح لتطبيق PhoneDive بقراءة الشاشة والتقاط نوافذ التطبيقات والنقر والسحب والتمرير والكتابة عندما تطلب ذلك. لا يعمل شيء حتى تقوم بتشغيل PhoneDive.</string>
     <string name="notif_service_name">ذاكرة PhoneDive</string>
-    <string name="text_action_label">اسأل PhoneDive</string>
+    <string name="text_action_label">اسأل بوجمعا</string>
 
     <!-- Status & Header -->
     <string name="status_active">نشط</string>
     <string name="status_ready">جاهز</string>
     <string name="status_setup">إعداد</string>
-    <string name="hero_headline_ready">جاهز متى ما أردت</string>
-    <string name="hero_headline_active">PhoneDive يعمل الآن</string>
+    <string name="hero_headline_ready">بوجمعا جاهز</string>
+    <string name="hero_headline_active">بوجمعا يعمل الآن</string>
+    <string name="header_lang_to_ar">ع</string>
+    <string name="header_lang_to_en">EN</string>
+    <string name="cd_header_language_toggle">تغيير لغة الواجهة</string>
+    <string name="cd_switch_to_light">التبديل إلى الوضع الفاتح</string>
+    <string name="cd_switch_to_dark">التبديل إلى الوضع الداكن</string>
     <string name="action_done">تم</string>
 
     <!-- Hero & Quick Run -->
@@ -86,6 +91,11 @@
     <string name="lang_english">English</string>
     <string name="lang_arabic">العربية</string>
     <string name="lang_auto">تلقائي</string>
+    <string name="label_appearance">المظهر</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_light">فاتح</string>
+    <string name="hint_theme_dark">مظهر جرافيت الداكن لقراءة مريحة ليلاً.</string>
+    <string name="hint_theme_light">مظهر فاتح واضح للاستخدام في الإضاءة القوية.</string>
     <string name="section_model">النموذج</string>
     <string name="section_voice">الصوت</string>
     <string name="section_required_access">الصلاحيات الأساسية والاستمرارية</string>
@@ -144,7 +154,7 @@
     <string name="quick_status_starting_fmt">جاري البدء بـ «%1$s»</string>
     <string name="quick_status_paused_fmt">متوقف مؤقتاً: «%1$s». قل كمّل للمتابعة.</string>
     <string name="quick_status_last_fmt">آخر إجراء: %1$s</string>
-    <string name="quick_status_idle">جاهز للاستماع.</string>
+    <string name="quick_status_idle">بوجمعا جاهز للاستماع.</string>
     <string name="toast_saved">تم الحفظ</string>
     <string name="btn_sign_out">تسجيل الخروج</string>
     <string name="gemini_live_model_1_desc">حدود الاستخدام تعتمد على مشروع Google AI Studio.</string>
@@ -333,13 +343,13 @@
 
     <!-- Foreground Notification, Tile, Widget & Voice -->
     <string name="notif_channel_session">جلسة PhoneDive</string>
-    <string name="notif_listening_title">PhoneDive يستمع</string>
-    <string name="notif_listening_text">تحدث في أي وقت. اضغط إنهاء للإيقاف.</string>
+    <string name="notif_listening_title">بوجمعا يستمع</string>
+    <string name="notif_listening_text">تحدث مع بوجمعا في أي وقت. اضغط إنهاء للإيقاف.</string>
     <string name="notif_action_end">إنهاء</string>
     <string name="tile_set_up">إعداد</string>
     <string name="tile_active">نشط</string>
     <string name="tile_tap_to_talk">اضغط للتحدث</string>
-    <string name="widget_ask_phonedive">اسأل PhoneDive</string>
+    <string name="widget_ask_phonedive">اسأل بوجمعا</string>
     <string name="voice_gemini_failed">فشل التحويل الصوتي في Gemini. سيتم استخدام صوت النظام مؤقتاً.</string>
     <string name="voice_mic_missing">صلاحية الميكروفون مفقودة. اسمح بالميكروفون في PhoneDive.</string>
 
@@ -456,5 +466,5 @@
     <string name="cd_overlay_speak">قراءة الإجابة بصوت عالٍ</string>
     <string name="cd_overlay_confirm_card">مطلوب تأكيد</string>
     <string name="cd_overlay_command_bar">شريط الأوامر السريعة</string>
-    <string name="cd_overlay_answer_card">بطاقة إجابة PhoneDive</string>
+    <string name="cd_overlay_answer_card">بطاقة إجابة بوجمعا</string>
 </resources>
