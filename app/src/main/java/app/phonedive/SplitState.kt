@@ -1,5 +1,23 @@
 package app.phonedive
 
+/** Structured split-screen verification status (PhoneDive 4.0 — F006, F007). */
+enum class SplitResultStatus {
+    OBSERVED_SUCCESS,
+    PARTIAL,
+    REQUESTED_UNVERIFIED,
+    UNAVAILABLE_VERIFIED,
+    CANCELLED,
+    FAILED,
+}
+
+data class SplitOutcome(
+    val status: SplitResultStatus,
+    val note: String,
+    val observedPackages: List<String> = emptyList(),
+) {
+    val ok: Boolean get() = status == SplitResultStatus.OBSERVED_SUCCESS
+}
+
 /** Pure, JVM-testable window snapshot used for Android split-screen / multi-window detection. */
 data class WindowBox(
     val kind: Kind,
@@ -18,35 +36,90 @@ data class WindowBox(
     val centerX: Int get() = left + width / 2
     val centerY: Int get() = top + height / 2
 
+    fun hasValidBounds(): Boolean = right > left && bottom > top
+    fun sameBoundsAs(other: WindowBox): Boolean =
+        left == other.left && top == other.top && right == other.right && bottom == other.bottom
     fun contains(x: Int, y: Int): Boolean = x in left..right && y in top..bottom
 }
 
 /**
- * Detects Android split-screen layouts across OEMs (divider-based like Pixel/Samsung and
- * dual-pane OEMs like Vivo/Xiaomi) while ignoring floating PiP windows, dialogs, and IMEs.
+ * Detects genuine Android split-screen layouts across OEMs while rejecting single-window
+ * false positives (including stale/fake divider windows with only one visible app window).
  */
 object SplitState {
     private const val MIN_SHARE = 0.20
     private const val MAX_SHARE = 0.85
 
-    /** Returns the split panes ordered top-to-bottom / left-to-right, or empty when not split. */
+    /**
+     * Returns the split panes ordered top-to-bottom / left-to-right, or empty when not split.
+     * Requires at least 2 distinct visible APP windows with valid, distinct bounds.
+     */
     fun panes(windows: List<WindowBox>, screenW: Int, screenH: Int): List<WindowBox> {
         val screen = screenW.toLong() * screenH.toLong()
         if (screen <= 0L) return emptyList()
-        val apps = windows.filter { it.kind == WindowBox.Kind.APP && it.pkg.isNotEmpty() }
-        val parts = apps
+        val apps = windows.filter {
+            it.kind == WindowBox.Kind.APP && it.pkg.isNotEmpty() && it.hasValidBounds()
+        }
+        val candidates = apps
             .filter { it.area >= screen * MIN_SHARE && it.area <= screen * MAX_SHARE }
             .distinctBy { it.pkg }
-        val hasDivider = windows.any { it.kind == WindowBox.Kind.DIVIDER }
-        return if (parts.size >= 2 || (hasDivider && parts.isNotEmpty())) {
-            parts.sortedWith(compareBy<WindowBox> { it.top }.thenBy { it.left })
+
+        if (candidates.size < 2) return emptyList()
+
+        // Ensure panes do not occupy identical full-screen stacked bounds.
+        val distinctGeometry = ArrayList<WindowBox>()
+        for (box in candidates) {
+            if (distinctGeometry.none { it.sameBoundsAs(box) }) {
+                distinctGeometry += box
+            }
+        }
+        return if (distinctGeometry.size >= 2) {
+            distinctGeometry.sortedWith(compareBy<WindowBox> { it.top }.thenBy { it.left })
         } else {
             emptyList()
         }
     }
 
     fun isSplit(windows: List<WindowBox>, screenW: Int, screenH: Int): Boolean =
-        panes(windows, screenW, screenH).isNotEmpty()
+        panes(windows, screenW, screenH).size >= 2
+
+    /** Evaluates observed post-action windows honestly without claiming success from startActivity alone. */
+    fun evaluateSplit(
+        expectedFirstPkg: String,
+        expectedSecondPkg: String,
+        toggled: Boolean,
+        secondLaunched: Boolean,
+        observedWindows: List<WindowBox>,
+        screenW: Int,
+        screenH: Int,
+    ): SplitOutcome {
+        val detected = panes(observedWindows, screenW, screenH)
+        val pkgs = detected.map { it.pkg }
+        val hasFirst = expectedFirstPkg in pkgs
+        val hasSecond = expectedSecondPkg in pkgs
+        return when {
+            detected.size >= 2 && hasFirst && hasSecond -> SplitOutcome(
+                status = SplitResultStatus.OBSERVED_SUCCESS,
+                note = "verified split screen: $expectedFirstPkg + $expectedSecondPkg",
+                observedPackages = pkgs,
+            )
+            detected.size >= 2 -> SplitOutcome(
+                status = SplitResultStatus.PARTIAL,
+                note = "split active with different windows: ${pkgs.joinToString(", ")}",
+                observedPackages = pkgs,
+            )
+            !toggled && !secondLaunched -> SplitOutcome(
+                status = SplitResultStatus.FAILED,
+                note = "could not start split screen for $expectedFirstPkg and $expectedSecondPkg",
+                observedPackages = pkgs,
+            )
+            else -> SplitOutcome(
+                status = SplitResultStatus.REQUESTED_UNVERIFIED,
+                note = "split requested (toggle=$toggled, launch=$secondLaunched) but two distinct app windows were not observed",
+                observedPackages = pkgs,
+            )
+        }
+    }
 
     /** Human-readable pane label ("top"/"bottom" or "left"/"right") for each pane in a 2-pane split. */
     fun positionLabel(paneIndex: Int, panes: List<WindowBox>): String {
@@ -65,7 +138,7 @@ object SplitState {
 
     /** Formats a compact banner for prompts when split screen is active, or null when full-screen. */
     fun describe(panes: List<WindowBox>): String? {
-        if (panes.isEmpty()) return null
+        if (panes.size < 2) return null
         val summary = panes.mapIndexed { idx, w ->
             val pos = positionLabel(idx, panes)
             val label = w.app.ifBlank { w.pkg }

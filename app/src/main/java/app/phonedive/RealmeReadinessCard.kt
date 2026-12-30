@@ -95,7 +95,14 @@ internal fun MainActivity.buildRealmeReadinessCard(
         readinessChip(getString(R.string.realme_chip_alerts), status.notifications, onAlerts),
         LinearLayout.LayoutParams(0, -2, 1f),
     )
-    box.addView(row2)
+    box.addView(row2, lp(bottom = 6))
+
+    box.addView(TextView(this).apply {
+        val oem = DeviceCapabilityRegistry.evaluateOemLiveAlerts(status.notifications)
+        text = getString(R.string.diag_oem_alerts_note_fmt, oem.status.name)
+        textSize = 11.5f
+        setTextColor(textMuted)
+    })
     return box
 }
 

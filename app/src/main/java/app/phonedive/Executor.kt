@@ -778,7 +778,7 @@ class Executor(private val svc: AgentService) {
         return Outcome(true, "closed recent apps")
     }
 
-    /** Opens two installed apps side-by-side in Android split-screen mode. */
+    /** Opens two installed apps side-by-side and verifies two distinct visible app windows before claiming success. */
     suspend fun splitApps(firstApp: String, secondApp: String): Outcome {
         val c1 = svc.apps.find(firstApp) ?: return Outcome(false, "could not find \"$firstApp\"")
         val c2 = svc.apps.find(secondApp) ?: return Outcome(false, "could not find \"$secondApp\"")
@@ -790,7 +790,7 @@ class Executor(private val svc: AgentService) {
         delay(220)
         val toggled = svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
         delay(550)
-        val ok2 = runCatching {
+        val launchedSecond = runCatching {
             val intent = Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setComponent(c2)
@@ -798,8 +798,35 @@ class Executor(private val svc: AgentService) {
             svc.startActivity(intent)
             true
         }.getOrDefault(false)
-        if (!ok2) svc.apps.launch(c2)
-        return Outcome(toggled || ok2, "split ${c1.packageName} with ${c2.packageName}")
+        if (!launchedSecond) {
+            svc.apps.launch(c2)
+        }
+        delay(650)
+        val (sw, sh) = svc.screen.size()
+        val observed = runCatching {
+            svc.windows.orEmpty().mapNotNull { w ->
+                val kind = when (w.type) {
+                    android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION -> WindowBox.Kind.APP
+                    android.view.accessibility.AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER -> WindowBox.Kind.DIVIDER
+                    else -> WindowBox.Kind.OTHER
+                }
+                val r = Rect()
+                w.getBoundsInScreen(r)
+                val pkg = w.root?.packageName?.toString().orEmpty()
+                if (kind == WindowBox.Kind.APP && (pkg.isEmpty() || pkg == svc.packageName)) null
+                else WindowBox(kind = kind, pkg = pkg, left = r.left, top = r.top, right = r.right, bottom = r.bottom)
+            }
+        }.getOrDefault(emptyList())
+        val result = SplitState.evaluateSplit(
+            expectedFirstPkg = c1.packageName,
+            expectedSecondPkg = c2.packageName,
+            toggled = toggled,
+            secondLaunched = launchedSecond,
+            observedWindows = observed,
+            screenW = sw,
+            screenH = sh,
+        )
+        return Outcome(result.ok, "${result.status.name}: ${result.note}")
     }
 
     private suspend fun doubleTap(x: Float, y: Float): Boolean {

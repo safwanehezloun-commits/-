@@ -11,7 +11,7 @@ This is a modified copy of [tamtom/phonedive](https://github.com/tamtom/phonediv
 - Redaction of card numbers, keys and codes, and prompt-injection warnings. These are pattern checks and can miss things.
 - The Claude bridge requires a token.
 
-**Status:** 1.0.8 code base, personal testing. Watch sensitive tasks and stop before entering private details.
+**Status:** PhoneDive 4.0 (non-scrollable Home + 4-tab navigation, transient-only overlays, honest `DeviceCapabilityRegistry`, verified multi-window split-screen detection, standard ongoing session notification without promoted island requests). Watch sensitive tasks and stop before entering private details.
 
 ## Highlights
 

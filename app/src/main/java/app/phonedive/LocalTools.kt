@@ -35,7 +35,7 @@ object LocalTools {
         return sb.toString()
     }
 
-    /** 0ms deterministic snapshot of battery, storage, local date/time, and active app for Live & turn-based tools. */
+    /** 0ms deterministic snapshot of battery, storage, RAM/CPU, local AI truth, and active app. */
     fun deviceSummary(ctx: Context, activeApp: String): String {
         val bm = ctx.getSystemService(BatteryManager::class.java)
         val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
@@ -46,7 +46,8 @@ object LocalTools {
         val st = StatFs(Environment.getDataDirectory().path)
         val freeGb = st.availableBytes / (1024.0 * 1024.0 * 1024.0)
         val totalGb = st.totalBytes / (1024.0 * 1024.0 * 1024.0)
-        return "Time: $now | Battery: $pct%${if (charging) " (charging)" else ""} | Storage: ${"%.1f".format(Locale.US, freeGb)} GB free / ${"%.0f".format(Locale.US, totalGb)} GB | App: $activeApp"
+        val cap = DeviceCapabilityRegistry.collect(ctx)
+        return "Time: $now | Battery: $pct%${if (charging) " (charging)" else ""} | Storage: ${"%.1f".format(Locale.US, freeGb)} GB free / ${"%.0f".format(Locale.US, totalGb)} GB | App: $activeApp | ${cap.toSummaryText()}"
     }
 
     /** Returns an instant local answer if the request is math, unit conversion, world time, or device status. */

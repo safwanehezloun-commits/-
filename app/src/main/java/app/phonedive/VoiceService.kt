@@ -65,41 +65,27 @@ class VoiceService : Service() {
         const val NOTIF_ID = 1
         const val ACTION_END = "app.phonedive.END"
         const val EXTRA_WITH_PROJECTION = "with_projection"
-        private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
         val projectionFgsReady = MutableStateFlow(false)
 
-        fun buildSessionNotification(ctx: android.content.Context, title: String, text: String, chipText: String? = null): Notification {
+        fun buildSessionNotification(ctx: android.content.Context, title: String, text: String): Notification {
             val res = Strings.of(ctx, Prefs(ctx))
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             val end = PendingIntent.getService(ctx, 1, Intent(ctx, VoiceService::class.java).setAction(ACTION_END), PendingIntent.FLAG_IMMUTABLE)
-            val builder = Notification.Builder(ctx, CHANNEL)
+            return Notification.Builder(ctx, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(open)
                 .addAction(Notification.Action.Builder(null, res.getString(R.string.notif_action_end), end).build())
                 .setOngoing(true)
-            // Path B: Android 16+ / realme UI Live Alerts promoted ongoing chip
-            if (android.os.Build.VERSION.SDK_INT >= 36) {
-                val extras = android.os.Bundle().apply {
-                    putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)
-                }
-                builder.addExtras(extras)
-                runCatching {
-                    val m = builder.javaClass.getMethod("setShortCriticalText", String::class.java)
-                    m.invoke(builder, (chipText ?: title).take(16))
-                }
-            }
-            return builder.build()
+                .build()
         }
 
-        /** Updates the ongoing notification & realme Live Alerts chip when the Floating Island state changes. */
-        fun updateLiveAlert(ctx: android.content.Context, title: String, chipText: String) {
+        /** Updates the standard ongoing session notification text (no OEM promotion / Live Alerts claim). */
+        fun updateSessionNotification(ctx: android.content.Context, title: String, text: String) {
             runCatching {
                 val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-                val res = Strings.of(ctx, Prefs(ctx))
-                val n = buildSessionNotification(ctx, title, res.getString(R.string.notif_listening_text), chipText)
-                nm.notify(NOTIF_ID, n)
+                nm.notify(NOTIF_ID, buildSessionNotification(ctx, title, text))
             }
         }
 

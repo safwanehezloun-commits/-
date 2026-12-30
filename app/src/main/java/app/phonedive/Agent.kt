@@ -59,7 +59,8 @@ class Agent(private val svc: AgentService) {
     private var earlyOpened: String? = null
     @Volatile private var taskRunning = false
     private var pausedTaskText: String? = null
-    private var lastTaskSummary: String = ""
+    var lastTaskSummary: String = ""
+        private set
     private var lastRequestText: String? = null
     private val conversation = ConversationMemory()
 

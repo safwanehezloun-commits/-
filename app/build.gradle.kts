@@ -19,8 +19,8 @@ android {
         applicationId = "app.phonedive"
         minSdk = 30
         targetSdk = 36
-        versionCode = 11
-        versionName = "3.0"
+        versionCode = 12
+        versionName = "4.0"
         buildConfigField("String", "SEED_GEMINI_KEY", "\"${envStr("SEED_GEMINI_KEY")}\"")
         buildConfigField("String", "SEED_DEEPSEEK_KEY", "\"${envStr("SEED_DEEPSEEK_KEY")}\"")
     }

@@ -103,11 +103,7 @@ class Prefs(context: Context) {
         get() = bool("dark_mode", true)
         set(v) = put("dark_mode", v)
 
-    // ---- Floating Island & Accessibility (PhoneDive 3.0) ----
-    /** "cutout" (around camera punch-hole, realme P1 Pro 5G default) | "below" (below system capsule) | "bottom" (one-handed). */
-    var islandPosition: String
-        get() = str("island_position", "cutout")
-        set(v) = put("island_position", v)
+    // ---- Accessibility & Overlay Cards (PhoneDive 4.0: no permanent floating island) ----
     /** Choice / ask timeout in seconds: 30, 45 (default), or 90. */
     var askTimeoutSec: Int
         get() = int("ask_timeout_sec", 45).coerceIn(15, 120)

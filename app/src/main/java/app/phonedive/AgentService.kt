@@ -371,6 +371,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
             agent.warm()
             apps.preload()
             TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
+            PhoneDiveWidget.updateAll(this)
             PhoneDiveLargeWidget.updateAll(this)
             L.i(TAG, "session started (provider=${prefs.provider}, micMode=${prefs.micMode}, projection=$withProjection)")
         } else if (projectionIntent != null) {
@@ -447,6 +448,8 @@ class AgentService : AccessibilityService(), Voice.Listener {
         wake.stop()
         agent.warm()
         startSession(listenNow = false)
+        PhoneDiveWidget.updateAll(this)
+        PhoneDiveLargeWidget.updateAll(this)
         L.i(TAG, "settings applied (provider=${prefs.provider}, micMode=${prefs.micMode}, live model=${prefs.geminiLiveModel})")
     }
 
@@ -510,6 +513,7 @@ class AgentService : AccessibilityService(), Voice.Listener {
         }
         stopService(Intent(this, VoiceService::class.java))
         TileService.requestListeningState(this, ComponentName(this, StartTile::class.java))
+        PhoneDiveWidget.updateAll(this)
         PhoneDiveLargeWidget.updateAll(this)
         L.i(TAG, "session ended ($reason)")
     }

@@ -7,7 +7,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
 
@@ -31,6 +30,7 @@
         android:networkSecurityConfig="@xml/network">
 
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -108,6 +108,7 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                 <action android:name="app.phonedive.LARGE_WIDGET_LISTEN"/>
                 <action android:name="app.phonedive.LARGE_WIDGET_TYPE"/>
+                <action android:name="app.phonedive.LARGE_WIDGET_OPEN"/>
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_phonedive_large"/>
         </receiver>

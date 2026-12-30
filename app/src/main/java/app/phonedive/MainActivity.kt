@@ -11,6 +11,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -58,31 +59,33 @@ class MainActivity : Activity() {
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private lateinit var skyDrawable: DiveSkyDrawable
-    private lateinit var heroCloud: DiveCloudView
-    private lateinit var heroHeadline: TextView
+    private lateinit var homeHeadline: TextView
+    private lateinit var homeModelLine: TextView
+    private lateinit var homeResultText: TextView
     private lateinit var statusDot: View
     private lateinit var statusBadge: TextView
-    private lateinit var settingsToggleBtn: ImageView
     private lateinit var headerLangBtn: TextView
     private lateinit var headerThemeBtn: ImageView
-    private lateinit var settingsDoneBtn: TextView
     private lateinit var themeModeBar: LinearLayout
     private lateinit var themeModeHint: TextView
-    private lateinit var islandPosBar: LinearLayout
-    private lateinit var islandPosHint: TextView
     private lateinit var textScaleBar: LinearLayout
     private lateinit var choiceTimeoutBar: LinearLayout
-    private lateinit var cockpitPage: LinearLayout
+    private lateinit var homePage: LinearLayout
+    private lateinit var assistantPage: LinearLayout
+    private lateinit var modelsPage: LinearLayout
     private lateinit var settingsPage: LinearLayout
-    private lateinit var heroChips: LinearLayout
+    private lateinit var bottomNavBox: LinearLayout
+    private lateinit var assistantStatusText: TextView
+    private lateinit var assistantHistoryBox: LinearLayout
+    private lateinit var localAiCard: LinearLayout
+    private lateinit var diagnosticsBody: LinearLayout
     private lateinit var statusPill: LinearLayout
-    private lateinit var dock: LinearLayout
     private lateinit var suggestionRow: LinearLayout
     private lateinit var privacyLine: TextView
     private var practiceStarted = false
     private lateinit var setupBanner: LinearLayout
     private lateinit var updateBox: LinearLayout
-    private lateinit var cockpitMain: LinearLayout
+    private lateinit var homeMain: LinearLayout
     private var showKeyEntry = false
     private var pendingRequest: String? = null
     private var showMoreAi = false
@@ -92,7 +95,7 @@ class MainActivity : Activity() {
     private lateinit var pageScroll: ScrollView
     /** Android 13 and later. Older versions call [onBackPressed]. */
     @get:RequiresApi(33)
-    private val settingsBackCallback by lazy { OnBackInvokedCallback { setSettingsVisible(false) } }
+    private val settingsBackCallback by lazy { OnBackInvokedCallback { setActiveTab(AppTab.HOME) } }
     private var backCallbackRegistered = false
     private lateinit var shortcutTipBox: LinearLayout
     private lateinit var startButton: Button
@@ -116,7 +119,8 @@ class MainActivity : Activity() {
     private lateinit var notesContainer: LinearLayout
     private lateinit var advancedBody: LinearLayout
     private lateinit var advancedToggle: TextView
-    private var showingSettings = false
+    private var activeTab: AppTab = AppTab.HOME
+    private var inMultiWindow = false
     private var pendingStartAfterMicGrant = false
     private var micBlocked = false
     private var lastSetupBannerKey = ""
@@ -149,15 +153,22 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_SHOWING_SETTINGS, showingSettings)
+        outState.putString(STATE_ACTIVE_TAB, activeTab.id)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
-            setSettingsVisible(true)
+        when {
+            intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) -> setActiveTab(AppTab.SETTINGS)
+            intent.getBooleanExtra(EXTRA_OPEN_ASSISTANT, false) -> setActiveTab(AppTab.ASSISTANT)
         }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        inMultiWindow = isInMultiWindowMode
+        refresh()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -167,23 +178,18 @@ class MainActivity : Activity() {
         memory = Memory(this)
         chatGptAuth = ChatGptAuth(prefs)
         skydiveAuth = SkydiveAuth(prefs)
-        showingSettings = savedInstanceState?.getBoolean(STATE_SHOWING_SETTINGS, false)
-            ?: intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
-            ?: false
+        inMultiWindow = isInMultiWindowMode
+        activeTab = savedInstanceState?.getString(STATE_ACTIVE_TAB)?.let { AppTab.fromId(it) }
+            ?: when {
+                intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true -> AppTab.SETTINGS
+                intent?.getBooleanExtra(EXTRA_OPEN_ASSISTANT, false) == true -> AppTab.ASSISTANT
+                else -> AppTab.HOME
+            }
 
         val isRtl = Strings.isRtl(prefs.appLanguage)
         window.decorView.layoutDirection = if (isRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
 
-        skyDrawable = DiveSkyDrawable(calm = showingSettings)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = if (isRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-            clipChildren = false
-            clipToPadding = false
-            setPadding(dp(20f), dp(48f), dp(20f), dp(36f))
-        }
-
-        // ---- Top Airy Header ----
+        skyDrawable = DiveSkyDrawable(calm = activeTab != AppTab.HOME)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -262,133 +268,70 @@ class MainActivity : Activity() {
             background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP)
             applySkyElevation(0f)
             attachGraphitePressFeedback(0.95f)
-            layoutParams = LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { marginEnd = dp(6f) }
+            layoutParams = LinearLayout.LayoutParams(dp(48f), dp(48f))
             setOnClickListener {
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 setDarkMode(!AppTheme.isDark)
             }
         }
         header.addView(headerThemeBtn)
+        header.setPadding(dp(20f), dp(12f), dp(20f), dp(8f))
 
-        settingsDoneBtn = TextView(this).apply {
-            text = getString(R.string.action_done)
-            textSize = 14f
-            gravity = Gravity.CENTER
-            minHeight = dp(48f)
-            setTypeface(typeface, Typeface.BOLD)
-            setTextColor(accentBlueDeep)
-            setPadding(dp(14f), 0, dp(14f), 0)
-            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP)
-            applySkyElevation(0f)
-            setOnClickListener { setSettingsVisible(false) }
-        }
-        header.addView(settingsDoneBtn)
-        settingsToggleBtn = iconView(R.drawable.ic_settings, textPrimary).apply {
-            contentDescription = getString(R.string.action_settings)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
-            background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP)
-            applySkyElevation(0f)
-            layoutParams = LinearLayout.LayoutParams(dp(48f), dp(48f))
-            setOnClickListener { setSettingsVisible(true) }
-        }
-        header.addView(settingsToggleBtn)
-        root.addView(header, lp(bottom = 14))
-
-        // ==================== PAGE 1: CLEAN 1-SCREEN SUNLIT COCKPIT ====================
-        cockpitPage = LinearLayout(this).apply {
+        // ==================== TAB 1: HOME (STRICTLY NON-SCROLLABLE) ====================
+        homePage = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            clipChildren = false
-            clipToPadding = false
+            layoutDirection = if (isRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(20f), dp(8f), dp(20f), dp(12f))
         }
 
-        // Compact Setup Card (ONLY shown while required permissions or keep-alive need attention)
-        setupBanner = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            clipChildren = false
-            clipToPadding = false
-        }
-        cockpitPage.addView(setupBanner, lp(bottom = 14))
-        updateBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; clipChildren = false; clipToPadding = false }
-        cockpitPage.addView(updateBox, 0, lp())
-        // The main controls show only after the required setup steps.
-        cockpitMain = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            clipChildren = false
-            clipToPadding = false
-        }
+        updateBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        homePage.addView(updateBox, lp(bottom = 8))
 
-        // Airy Hero Stage (floating DiveCloud + Origami Glider + crisp headline + capsule CTA)
-        val heroStage = LinearLayout(this).apply {
+        setupBanner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        homePage.addView(setupBanner, lp(bottom = 10))
+
+        homeMain = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            clipChildren = false
-            clipToPadding = false
-            setPadding(0, dp(4f), 0, dp(4f))
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         }
-        heroCloud = DiveCloudView(this)
-        heroStage.addView(heroCloud, LinearLayout.LayoutParams(dp(120f), dp(120f)).apply { bottomMargin = dp(8f) })
 
-        heroHeadline = TextView(this).apply {
+        val centerSpacerTop = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 0, 1f) }
+        homeMain.addView(centerSpacerTop)
+
+        homeHeadline = TextView(this).apply {
             text = getString(R.string.hero_headline_ready)
-            textSize = 28f
-            letterSpacing = -0.03f
+            textSize = 26f
+            letterSpacing = -0.025f
             gravity = Gravity.CENTER
             setTextColor(textPrimary)
             setTypeface(typeface, Typeface.BOLD)
         }
-        heroStage.addView(heroHeadline, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16f) })
+        homeMain.addView(homeHeadline, lp(bottom = 8))
 
-        // What the next session uses. Each chip changes its own setting.
-        heroChips = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            clipChildren = false
-            clipToPadding = false
+        // Compact clickable selected-model line -> jumps straight to Models tab
+        homeModelLine = TextView(this).apply {
+            textSize = 13.5f
+            gravity = Gravity.CENTER
+            minHeight = dp(48f)
+            setTextColor(accentBlue)
+            setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
+            background = rounded(bgCard, 999f, stroke = strokeSubtle)
+            attachGraphitePressFeedback(0.97f)
+            setOnClickListener { setActiveTab(AppTab.MODELS) }
         }
-        heroStage.addView(heroChips, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(22f) })
+        homeMain.addView(homeModelLine, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(20f) })
 
+        // Single primary center Start / Stop / Enable button
         startButton = pillButton(getString(R.string.btn_start_diving), accentBlue, large = true) { handleStartOrStopTap() }
-        heroStage.addView(startButton, LinearLayout.LayoutParams(-1, -2))
-        cockpitMain.addView(heroStage, lp(bottom = 14))
+        homeMain.addView(startButton, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18f) })
 
-        // Actionable Coded Session Fault Card (PD-60..PD-65)
-        faultCardBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-        cockpitMain.addView(faultCardBox, lp(bottom = 14))
-
-        // Compact realme P1 Pro 5G daily readiness card
-        readinessBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        cockpitMain.addView(readinessBox, lp(bottom = 14))
-
-        // Slim one-time tip: adds the Quick Settings tile
-        shortcutTipBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false; clipToPadding = false }
-        cockpitMain.addView(shortcutTipBox, lp())
-
-        // Dock at the bottom of the screen: suggestions and the command field
-        dock = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutDirection = root.layoutDirection
-            clipChildren = false
-            clipToPadding = false
-            setPadding(0, dp(4f), 0, 0)
-        }
-        suggestionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            clipChildren = false
-            clipToPadding = false
-            setPaddingRelative(dp(20f), dp(4f), dp(12f), dp(6f))
-        }
-        dock.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            clipChildren = false
-            clipToPadding = false
-            addView(suggestionRow)
-        }, lp(bottom = 8))
+        // Single command input + mic + send row (no duplicate dock!)
         val runWrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPaddingRelative(dp(20f), dp(6f), dp(6f), dp(6f))
+            setPaddingRelative(dp(14f), dp(4f), dp(6f), dp(4f))
             background = diveCardDrawable(d, GraphitePalette.CORNER_RADIUS_DP, strokeSubtle, bgField)
             applySkyElevation(0f)
         }
@@ -400,7 +343,14 @@ class MainActivity : Activity() {
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_GO
             background = null
-            setPaddingRelative(0, dp(9f), dp(8f), dp(9f))
+            setPaddingRelative(0, dp(10f), dp(6f), dp(10f))
+        }
+        val micQuickBtn = iconView(R.drawable.ic_mic, textPrimary).apply {
+            contentDescription = getString(R.string.btn_mic_quick)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+            attachGraphitePressFeedback(0.95f)
+            setOnClickListener { handleStartOrStopTap() }
         }
         val runBtn = iconView(R.drawable.ic_send, onAccent).apply {
             contentDescription = getString(R.string.btn_run)
@@ -428,29 +378,99 @@ class MainActivity : Activity() {
             if (id == EditorInfo.IME_ACTION_GO || id == EditorInfo.IME_ACTION_DONE) { runBtn.performClick(); true } else false
         }
         runWrap.addView(quickInput, LinearLayout.LayoutParams(0, -2, 1f))
+        runWrap.addView(micQuickBtn, LinearLayout.LayoutParams(dp(48f), dp(48f)).apply { marginEnd = dp(4f) })
         runWrap.addView(runBtn, LinearLayout.LayoutParams(dp(48f), dp(48f)))
-        dock.addView(runWrap, LinearLayout.LayoutParams(-1, -2).apply { marginStart = dp(16f); marginEnd = dp(16f) })
+        homeMain.addView(runWrap, lp(bottom = 10))
+
+        // Single-line status/result preview
+        homeResultText = TextView(this).apply {
+            text = getString(R.string.home_result_idle)
+            textSize = 12.5f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+            setTextColor(textMuted)
+        }
+        homeMain.addView(homeResultText, lp(bottom = 8))
+
+        // Compact actionable fault card (shown only on error)
+        faultCardBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        homeMain.addView(faultCardBox, lp(bottom = 6))
+
+        val centerSpacerBottom = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 0, 1f) }
+        homeMain.addView(centerSpacerBottom)
+
         privacyLine = TextView(this).apply {
             textSize = 11.5f
             setTextColor(textMuted)
             gravity = Gravity.CENTER
-            setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         }
-        dock.addView(privacyLine)
+        homeMain.addView(privacyLine, lp(top = 4))
+        homePage.addView(homeMain)
 
-        cockpitPage.addView(cockpitMain)
-        // The hero sits in the middle of the free space on a tall screen.
-        root.addView(cockpitPage, LinearLayout.LayoutParams(-1, 0, 1f))
+        // ==================== SCROLL CONTAINER FOR TABS 2, 3, 4 ====================
+        val scrollRoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = if (isRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            setPadding(dp(20f), dp(8f), dp(20f), dp(24f))
+        }
 
-        // ==================== PAGE 2: SETTINGS (ALL CONFIG, KEYS, VOICE, PERMISSIONS) ====================
+        // ==================== TAB 2: ASSISTANT ====================
+        assistantPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        assistantPage.addView(sectionLabel(getString(R.string.assistant_section_title)), lp(bottom = 8))
+        val sessionCard = card()
+        sessionCard.addView(rowLabel(getString(R.string.assistant_history_title)), lp(bottom = 6))
+        assistantStatusText = mutedText(getString(R.string.assistant_history_empty))
+        sessionCard.addView(assistantStatusText, lp(bottom = 10))
+        assistantHistoryBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sessionCard.addView(assistantHistoryBox, lp(bottom = 10))
+        sessionCard.addView(pillButton(getString(R.string.btn_clear_history), bgField) {
+            AgentService.instance?.agent?.clearConversationHistory()
+            Toast.makeText(this, R.string.toast_history_cleared, Toast.LENGTH_SHORT).show()
+            renderAssistantTab()
+        })
+        assistantPage.addView(sessionCard, lp(bottom = 14))
+
+        assistantPage.addView(sectionLabel(getString(R.string.assistant_quick_suggestions)), lp(bottom = 8))
+        val sugCard = card()
+        suggestionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        sugCard.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(suggestionRow)
+        })
+        assistantPage.addView(sugCard, lp(bottom = 14))
+
+        shortcutTipBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        assistantPage.addView(shortcutTipBox, lp(bottom = 10))
+        scrollRoot.addView(assistantPage)
+
+        // ==================== TAB 3: MODELS ====================
+        modelsPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        modelsPage.addView(sectionLabel(getString(R.string.models_local_ai_title)), lp(bottom = 8))
+        localAiCard = card()
+        modelsPage.addView(localAiCard, lp(bottom = 16))
+
+        modelsPage.addView(sectionLabel(getString(R.string.section_model)), lp(bottom = 8))
+        val modelCard = card()
+        providerChips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        providerConfig = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(10f), 0, 0)
+        }
+        modelCard.addView(providerChips)
+        modelCard.addView(providerConfig)
+        modelsPage.addView(modelCard, lp(bottom = 18))
+        scrollRoot.addView(modelsPage)
+
+        // ==================== TAB 4: SETTINGS ====================
         settingsPage = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
-            clipChildren = false
-            clipToPadding = false
         }
-        // ---- Section 0: App Language ----
-        settingsPage.addView(sectionLabel(getString(R.string.section_app_language)), lp(bottom = 8))
+        // ---- Appearance & Language ----
+        settingsPage.addView(sectionLabel(getString(R.string.settings_section_appearance)), lp(bottom = 8))
         val appLangCard = card()
         appLangCard.addView(rowLabel(getString(R.string.label_app_language)), lp(bottom = 6))
         appLangBar = segmentedContainer()
@@ -464,12 +484,6 @@ class MainActivity : Activity() {
         themeModeHint = mutedText("")
         appLangCard.addView(themeModeHint, lp(bottom = 12))
         appLangCard.addView(divider(), lp(bottom = 12))
-        appLangCard.addView(rowLabel(getString(R.string.label_island_position)), lp(bottom = 6))
-        islandPosBar = segmentedContainer()
-        appLangCard.addView(islandPosBar, lp(bottom = 6))
-        islandPosHint = mutedText("")
-        appLangCard.addView(islandPosHint, lp(bottom = 12))
-        appLangCard.addView(divider(), lp(bottom = 12))
         appLangCard.addView(rowLabel(getString(R.string.label_text_scale)), lp(bottom = 6))
         textScaleBar = segmentedContainer()
         appLangCard.addView(textScaleBar, lp(bottom = 12))
@@ -478,18 +492,6 @@ class MainActivity : Activity() {
         choiceTimeoutBar = segmentedContainer()
         appLangCard.addView(choiceTimeoutBar)
         settingsPage.addView(appLangCard, lp(bottom = 18))
-
-        // ---- Section 1: Model ----
-        settingsPage.addView(sectionLabel(getString(R.string.section_model)), lp(bottom = 8))
-        val modelCard = card()
-        providerChips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        providerConfig = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(10f), 0, 0)
-        }
-        modelCard.addView(providerChips)
-        modelCard.addView(providerConfig)
-        settingsPage.addView(modelCard, lp(bottom = 18))
 
         // ---- Section 2: Voice & Input ----
         settingsPage.addView(sectionLabel(getString(R.string.section_voice)), lp(bottom = 8))
@@ -599,10 +601,9 @@ class MainActivity : Activity() {
         capCard.addView(switchRow(getString(R.string.cap_fast_capture), prefs.fastScreenCapture) { prefs.fastScreenCapture = it })
         capCard.addView(mutedText(getString(R.string.hint_fast_capture)), lp(bottom = 8))
         capCard.addView(setupLink(getString(R.string.test_repeat)) {
-            setSettingsVisible(false, sync = false)
+            setActiveTab(AppTab.HOME, sync = false)
             repeatTap = true
             refresh()
-            setupBanner.post { setupBanner.requestRectangleOnScreen(android.graphics.Rect(0, 0, setupBanner.width, setupBanner.height)) }
         }, lp(bottom = 2))
         capCard.addView(setupLink(getString(R.string.speedcheck_open)) {
             startActivity(Intent(this, SpeedCheckActivity::class.java))
@@ -672,75 +673,96 @@ class MainActivity : Activity() {
         advancedBody.addView(noteCard)
 
         settingsPage.addView(advancedBody)
-        settingsPage.addView(setupLink(getString(R.string.update_check, BuildConfig.VERSION_NAME)) { checkForUpdate(asked = true) }, lp(top = 14))
-        root.addView(settingsPage)
+
+        // ---- Diagnostics & Device Capabilities (Realme readiness lives here, NOT on Home!) ----
+        settingsPage.addView(sectionLabel(getString(R.string.diag_section_title)), lp(top = 14, bottom = 8))
+        readinessBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        settingsPage.addView(readinessBox, lp(bottom = 12))
+        val diagCard = card()
+        diagnosticsBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        diagCard.addView(diagnosticsBody, lp(bottom = 8))
+        diagCard.addView(pillButton(getString(R.string.diag_refresh), bgField) { renderDiagnosticsCard() })
+        settingsPage.addView(diagCard, lp(bottom = 16))
+
+        // ---- About ----
+        settingsPage.addView(sectionLabel(getString(R.string.settings_section_about)), lp(bottom = 8))
+        val aboutCard = card()
+        aboutCard.addView(TextView(this).apply {
+            text = getString(R.string.settings_about_version_fmt, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            textSize = 13.5f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(textPrimary)
+        }, lp(bottom = 6))
+        aboutCard.addView(setupLink(getString(R.string.update_check, BuildConfig.VERSION_NAME)) { checkForUpdate(asked = true) })
+        settingsPage.addView(aboutCard, lp(bottom = 12))
+        scrollRoot.addView(settingsPage)
 
         pageScroll = ScrollView(this).apply {
             isFillViewport = true
-            clipChildren = false
-            clipToPadding = false
-            addView(root)
+            visibility = View.GONE
+            addView(scrollRoot)
+        }
+        bottomNavBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = if (isRtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
         val frame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = skyDrawable
+            addView(header, LinearLayout.LayoutParams(-1, -2))
+            addView(homePage, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(pageScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(dock, LinearLayout.LayoutParams(-1, -2))
+            addView(bottomNavBox, LinearLayout.LayoutParams(-1, -2))
         }
         frame.setOnApplyWindowInsetsListener { v, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
-            root.setPadding(dp(20f), dp(12f), dp(20f), dp(16f))
             v.setPadding(0, bars.top, 0, maxOf(bars.bottom, keyboard))
             insets
         }
         setContentView(frame)
-        setSettingsVisible(showingSettings, sync = false)
+        setActiveTab(activeTab, sync = false)
     }
 
-    private fun setSettingsVisible(show: Boolean, sync: Boolean = true) {
-        val changed = showingSettings != show
-        showingSettings = show
-        skyDrawable.setCalmMode(show)
-        if (sync && changed) {
-            (cockpitPage.parent as? android.view.ViewGroup)?.beginGraphiteTransition()
-        }
-        cockpitPage.visibility = if (show) View.GONE else View.VISIBLE
-        settingsPage.visibility = if (show) View.VISIBLE else View.GONE
-        settingsToggleBtn.visibility = if (show) View.GONE else View.VISIBLE
-        settingsDoneBtn.visibility = if (show) View.VISIBLE else View.GONE
-        if (sync && changed && show) {
-            var cardIndex = 0
-            for (i in 0 until settingsPage.childCount) {
-                val child = settingsPage.getChildAt(i)
-                if (child.visibility == View.VISIBLE && child is LinearLayout) {
-                    child.animateGraphiteEnter(index = cardIndex++, offsetDp = 10f)
-                }
+    internal fun setActiveTab(tab: AppTab, sync: Boolean = true) {
+        val changed = activeTab != tab
+        activeTab = tab
+        val onHome = tab == AppTab.HOME
+        skyDrawable.setCalmMode(!onHome)
+        homePage.visibility = if (onHome) View.VISIBLE else View.GONE
+        pageScroll.visibility = if (onHome) View.GONE else View.VISIBLE
+        assistantPage.visibility = if (tab == AppTab.ASSISTANT) View.VISIBLE else View.GONE
+        modelsPage.visibility = if (tab == AppTab.MODELS) View.VISIBLE else View.GONE
+        settingsPage.visibility = if (tab == AppTab.SETTINGS) View.VISIBLE else View.GONE
+        renderBottomNav()
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (!onHome && !backCallbackRegistered) {
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    settingsBackCallback,
+                )
+                backCallbackRegistered = true
+            } else if (onHome && backCallbackRegistered) {
+                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(settingsBackCallback)
+                backCallbackRegistered = false
             }
-        }
-        if (Build.VERSION.SDK_INT < 33) {
-            // onBackPressed closes the settings.
-        } else if (show && !backCallbackRegistered) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                settingsBackCallback,
-            )
-            backCallbackRegistered = true
-        } else if (!show && backCallbackRegistered) {
-            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(settingsBackCallback)
-            backCallbackRegistered = false
         }
         if (sync) {
             refresh()
-            pageScroll.post { pageScroll.scrollTo(0, 0) }
+            if (!onHome && changed) pageScroll.post { pageScroll.scrollTo(0, 0) }
         }
+    }
+
+    private fun renderBottomNav() {
+        bottomNavBox.removeAllViews()
+        bottomNavBox.addView(buildBottomNavBar(activeTab) { setActiveTab(it) })
     }
 
     @Deprecated("Deprecated in Java")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (showingSettings) {
-            setSettingsVisible(false)
+        if (activeTab != AppTab.HOME) {
+            setActiveTab(AppTab.HOME)
         } else {
             super.onBackPressed()
         }
@@ -923,17 +945,14 @@ class MainActivity : Activity() {
             !setupRequired(access, mic) -> R.string.status_ready
             else -> R.string.status_setup
         })
-        // "Ready" is already the headline, so the pill shows only the other states.
         statusPill.visibility = if (on || setupRequired(access, mic)) View.VISIBLE else View.GONE
 
-        heroCloud.live = on
-        heroCloud.alert = AgentService.lastFault != null
-        heroHeadline.text = getString(when {
+        homeHeadline.text = getString(when {
             !access -> R.string.btn_enable_controls
             on -> R.string.hero_headline_active
             else -> R.string.hero_headline_ready
         })
-        renderHeroChips()
+        homeModelLine.text = getString(R.string.home_model_line_fmt, Assistants.currentName(prefs))
 
         startButton.text = getString(when {
             !access -> R.string.btn_enable_controls
@@ -948,13 +967,23 @@ class MainActivity : Activity() {
         startButton.setTextColor(if (!access) textPrimary else onAccent)
         startButton.applySkyElevation(0f)
 
+        val lastFault = AgentService.lastFault
+        homeResultText.text = when {
+            lastFault != null -> lastFault.detail
+            on -> getString(R.string.home_result_active)
+            else -> getString(R.string.home_result_idle)
+        }
+        homeResultText.setTextColor(if (lastFault != null) accentRed else textMuted)
+
         renderSetupBanner(access, mic)
         renderUpdateCard()
         val homeReady = on || !setupRequired(access, mic)
-        cockpitMain.visibility = if (homeReady) View.VISIBLE else View.GONE
-        dock.visibility = if (homeReady && !showingSettings) View.VISIBLE else View.GONE
+        homeMain.visibility = if (homeReady) View.VISIBLE else View.GONE
         renderFaultCard()
+        renderAssistantTab()
+        renderLocalAiCard()
         renderReadinessCard(access, mic)
+        renderDiagnosticsCard()
         renderShortcutTip(access, mic)
         renderSuggestions()
         privacyLine.text = getString(R.string.privacy_short_fmt, Assistants.provider(prefs.provider).title)
@@ -963,6 +992,63 @@ class MainActivity : Activity() {
         renderVoiceControls()
         renderPermissions()
         renderMemory()
+        renderBottomNav()
+        PhoneDiveWidget.updateAll(this)
+        PhoneDiveLargeWidget.updateAll(this)
+    }
+
+    private fun renderAssistantTab() {
+        val svc = AgentService.instance
+        val active = svc?.sessionOn == true
+        assistantStatusText.text = when {
+            active -> getString(R.string.home_result_active)
+            else -> getString(R.string.assistant_history_empty)
+        }
+        assistantHistoryBox.removeAllViews()
+        val summary = svc?.agent?.lastTaskSummary?.takeIf { it.isNotBlank() }
+        if (summary != null) {
+            assistantHistoryBox.addView(TextView(this).apply {
+                text = summary
+                textSize = 13f
+                setTextColor(textPrimary)
+                setPadding(0, dp(2f), 0, dp(6f))
+            })
+        }
+    }
+
+    private fun renderLocalAiCard() {
+        localAiCard.removeAllViews()
+        val hasVad = runCatching { assets.list("vad")?.any { it.endsWith(".onnx") } == true }.getOrDefault(false)
+        val hasWake = runCatching { assets.list("wakeword")?.any { it.endsWith(".onnx") } == true }.getOrDefault(false)
+        val (speech, llm) = DeviceCapabilityRegistry.evaluateLocalAi(hasVad, hasWake)
+        localAiCard.addView(TextView(this).apply {
+            text = getString(R.string.models_local_speech_fmt, speech.value ?: "none", speech.status.name)
+            textSize = 13f
+            setTextColor(textPrimary)
+        }, lp(bottom = 4))
+        localAiCard.addView(TextView(this).apply {
+            text = getString(R.string.models_local_llm_fmt, llm.value ?: "not_bundled", llm.status.name)
+            textSize = 13f
+            setTextColor(textMuted)
+        }, lp(bottom = 4))
+        localAiCard.addView(mutedText(llm.limitations))
+    }
+
+    private fun renderDiagnosticsCard() {
+        diagnosticsBody.removeAllViews()
+        val snap = DeviceCapabilityRegistry.collect(
+            ctx = this,
+            accessibilityConnected = AgentService.instance != null,
+            inMultiWindow = inMultiWindow,
+        )
+        snap.entries.forEach { entry ->
+            diagnosticsBody.addView(TextView(this).apply {
+                text = "${entry.key}: ${entry.value ?: entry.status.name} [${entry.status.name}]"
+                textSize = 12f
+                setTextColor(if (entry.status == CapabilityStatus.VERIFIED) textPrimary else textMuted)
+                setPadding(0, dp(3f), 0, dp(3f))
+            })
+        }
     }
 
     private fun renderReadinessCard(access: Boolean, mic: Boolean) {
@@ -1028,26 +1114,6 @@ class MainActivity : Activity() {
             if (AppTheme.isDark) R.string.hint_theme_dark else R.string.hint_theme_light
         )
 
-        islandPosBar.removeAllViews()
-        listOf(
-            "cutout" to getString(R.string.island_pos_cutout),
-            "below" to getString(R.string.island_pos_below),
-            "bottom" to getString(R.string.island_pos_bottom),
-        ).forEach { (pos, label) ->
-            islandPosBar.addView(segmentBtn(label, prefs.islandPosition == pos) {
-                prefs.islandPosition = pos
-                AgentService.instance?.overlay?.refreshIslandLayout()
-                renderAppLanguageControls()
-            })
-        }
-        islandPosHint.text = getString(
-            when (prefs.islandPosition) {
-                "below" -> R.string.hint_island_below
-                "bottom" -> R.string.hint_island_bottom
-                else -> R.string.hint_island_cutout
-            }
-        )
-
         textScaleBar.removeAllViews()
         listOf(
             "normal" to getString(R.string.text_scale_normal),
@@ -1056,7 +1122,6 @@ class MainActivity : Activity() {
         ).forEach { (scale, label) ->
             textScaleBar.addView(segmentBtn(label, prefs.textScale == scale) {
                 prefs.textScale = scale
-                AgentService.instance?.overlay?.refreshIslandLayout()
                 renderAppLanguageControls()
             })
         }
@@ -1615,68 +1680,12 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun renderHeroChips() {
-        heroChips.removeAllViews()
-        val assistant = Assistants.provider(prefs.provider)
-        heroChips.addView(chip(Assistants.currentName(prefs), assistant.icon, primary = true) { showModelSheet() },
-            LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(10f) })
-
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            clipChildren = false
-            clipToPadding = false
-        }
-        val modes = listOf(
-            Triple("live", R.string.mic_live_full, R.string.mic_live_about) to R.drawable.ic_mic,
-            Triple("smart", R.string.mic_smart_name, R.string.mic_smart_about) to R.drawable.ic_tap,
-            Triple("wake", R.string.mic_wake, R.string.mic_wake_about) to R.drawable.ic_wake,
-            Triple("type", R.string.mic_type_full, R.string.mic_type_about) to R.drawable.ic_keyboard,
-        )
-        val (mode, modeIcon) = modes.firstOrNull { it.first.first == prefs.micMode } ?: modes.first()
-        row.addView(chip(getString(mode.second), modeIcon) { anchor ->
-            showChoices(anchor, modes.map { (m, icon) ->
-                Choice(getString(m.second), getString(m.third), icon, m.first == prefs.micMode) {
-                    prefs.micMode = m.first
-                    AgentService.instance?.applySettings()
-                    refresh()
-                }
-            })
-        }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
-
-        val autoLabel = getString(R.string.lang_auto)
-        row.addView(chip(VoiceLanguages.displayName(prefs.languageMode, autoLabel), R.drawable.ic_language) { anchor ->
-            val current = prefs.languageMode
-            showChoices(anchor, VoiceLanguages.presets.map { opt ->
-                Choice(if (opt.code == VoiceLanguages.AUTO_CODE) autoLabel else opt.nativeName, selected = opt.code == current) {
-                    prefs.languageMode = opt.code
-                    AgentService.instance?.applySettings()
-                    refresh()
-                }
-            } + Choice(getString(R.string.option_other_language), selected = VoiceLanguages.presets.none { it.code == current }) { askCustomVoiceLanguage() })
-        }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8f) })
-
-        val yolo = prefs.yoloMode
-        row.addView(chip(getString(if (yolo) R.string.badge_yolo else R.string.confirm_ask), if (yolo) R.drawable.ic_bolt else R.drawable.ic_shield) { anchor ->
-            fun set(on: Boolean) {
-                prefs.yoloMode = on
-                AgentService.instance?.applySettings()
-                refresh()
-            }
-            showChoices(anchor, listOf(
-                Choice(getString(R.string.confirm_ask), getString(R.string.confirm_ask_about), R.drawable.ic_shield, !yolo) { set(false) },
-                Choice(getString(R.string.badge_yolo), getString(R.string.confirm_yolo_about), R.drawable.ic_bolt, yolo) { set(true) },
-            ))
-        })
-        heroChips.addView(row)
-    }
-
     private fun showModelSheet() {
         ModelSheet(
             this, prefs, scope, chatGptAuth, skydiveAuth,
             onChanged = { refresh() },
             onAllOpenRouterModels = { showOpenRouterModelPicker(isBackup = false) },
-            onMoreSettings = { setSettingsVisible(true) },
+            onMoreSettings = { setActiveTab(AppTab.MODELS) },
         ).show()
     }
 
@@ -2409,9 +2418,10 @@ class MainActivity : Activity() {
 
     companion object {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
+        const val EXTRA_OPEN_ASSISTANT = "open_assistant"
         private const val REQ_MIC_AND_START = 101
         private const val REQ_SETUP_MIC = 102
         private const val REQ_MEDIA_PROJECTION = 103
-        private const val STATE_SHOWING_SETTINGS = "showing_settings"
+        private const val STATE_ACTIVE_TAB = "active_tab"
     }
 }

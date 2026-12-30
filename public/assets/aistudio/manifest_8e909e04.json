@@ -1,0 +1,25 @@
+{
+  "package": "PhoneDive 4.0 Final Requirements",
+  "generated_on": "2026-12-30",
+  "source_archive": "--main (1).zip",
+  "source_root": "PhoneDive Android repository",
+  "status": "requirements_only_not_implemented",
+  "counts": {
+    "source_findings": 40,
+    "audit_cases": 14000,
+    "unique_correction_actions": 750,
+    "contextual_correction_records": 15000,
+    "optimizations": 500,
+    "components": 20,
+    "variables_per_component": 20,
+    "variable_records": 400,
+    "execution_contexts": 20
+  },
+  "notes": [
+    "Static source review only.",
+    "Build tests could not be run because Gradle distribution download failed due DNS resolution in the inspection environment.",
+    "Realme OEM behavior requires physical-device validation.",
+    "14,000 audit rows are test cases, not 14,000 confirmed source defects.",
+    "15,000 correction rows are contextual acceptance records, not implemented code changes."
+  ]
+}

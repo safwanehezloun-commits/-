@@ -103,32 +103,15 @@ class PhoneDive3MatrixTest(
                 }
             }
             "island_geometry" -> {
-                assertEquals(36f, IslandGeometry.HEIGHT_DP, 0.01f)
-                assertEquals(18f, IslandGeometry.CORNER_DP, 0.01f)
-                assertEquals(0xFF000000.toInt(), IslandGeometry.ISLAND_BG)
-                assertEquals(0f, IslandGeometry.widthDp(AgentState.IDLE), 0.01f)
-                assertEquals(0f, IslandGeometry.widthDp(AgentState.WAKE), 0.01f)
-                assertEquals(200f, IslandGeometry.widthDp(AgentState.LISTENING), 0.01f)
-                assertEquals(180f, IslandGeometry.widthDp(AgentState.THINKING), 0.01f)
-                assertEquals(260f, IslandGeometry.widthDp(AgentState.ACTING), 0.01f)
-                assertEquals(260f, IslandGeometry.widthDp(AgentState.RECORDING), 0.01f)
-
+                // PhoneDive 4.0 (F004): no permanent floating island; transient overlay cards clear cutout safely.
                 val density = 3f
-                val screenH = 2412 // realme P1 Pro 5G height px
-                val cutTop = 28
+                val screenH = 2412
                 val cutBot = 104
-                val cutoutY = IslandGeometry.anchorY("cutout", screenH, cutTop, cutBot, density)
-                val belowY = IslandGeometry.anchorY("below", screenH, cutTop, cutBot, density)
-                val bottomY = IslandGeometry.anchorY("bottom", screenH, cutTop, cutBot, density)
-                assertTrue("cutout Y ($cutoutY) must center around front camera", cutoutY in 1..60)
-                assertTrue("below Y ($belowY) must clear cutout bottom ($cutBot)", belowY > cutBot)
-                assertTrue("bottom Y ($bottomY) must sit near bottom", bottomY > screenH - 400)
-
-                val cardY = IslandGeometry.cardTopY("cutout", screenH, cutTop, cutBot, density)
-                assertTrue(
-                    "cardTopY ($cardY) must sit 8dp below island bottom",
-                    cardY == cutoutY + (IslandGeometry.HEIGHT_DP * density).toInt() + (IslandGeometry.CARD_GAP_DP * density).toInt(),
-                )
+                val cardY = OverlayLayout.cardTopY(screenH, cutBot, density)
+                val cardYNoCutout = OverlayLayout.cardTopY(screenH, 0, density)
+                assertTrue("cardTopY ($cardY) must clear cutout bottom ($cutBot)", cardY > cutBot)
+                assertTrue("cardTopY without cutout ($cardYNoCutout) must stay positive and bounded", cardYNoCutout in 1..(screenH / 2))
+                assertEquals(12_000L, OverlayLayout.ERROR_AUTO_HIDE_MS)
             }
             "behavior" -> {
                 when (key) {
@@ -160,10 +143,12 @@ class PhoneDive3MatrixTest(
                         assertEquals("ar-DZ", dz!!.bcp47)
                     }
                     "island_gestures" -> {
-                        assertEquals(IslandGeometry.IslandGesture.TAP, IslandGeometry.classifyGesture(2f, -3f, 120L, 84f))
-                        assertEquals(IslandGeometry.IslandGesture.LONG_PRESS, IslandGeometry.classifyGesture(4f, 6f, 600L, 84f))
-                        assertEquals(IslandGeometry.IslandGesture.SWIPE_UP, IslandGeometry.classifyGesture(5f, -110f, 180L, 84f))
-                        assertEquals(IslandGeometry.IslandGesture.SWIPE_LEFT, IslandGeometry.classifyGesture(130f, 8f, 180L, 84f))
+                        // PhoneDive 4.0 (F002/F003): verify 4-tab navigation contract replaces island gestures.
+                        assertEquals(4, AppTab.entries.size)
+                        assertEquals(AppTab.HOME, AppTab.fromId("unknown"))
+                        assertEquals(AppTab.ASSISTANT, AppTab.fromId("assistant"))
+                        assertEquals(AppTab.MODELS, AppTab.fromId("models"))
+                        assertEquals(AppTab.SETTINGS, AppTab.fromId("settings"))
                     }
                     "live_fallback_policy" -> {
                         assertEquals("gemini-live-1", LiveFallbackPolicy.fallbackModel("gemini-4-live", "429 RESOURCE_EXHAUSTED", false))
@@ -212,15 +197,18 @@ class PhoneDive3MatrixTest(
                         assertTrue(main.contains("switchAppLanguage"))
                         assertTrue(main.contains("setDarkMode"))
                         assertTrue(main.contains("themeModeBar"))
-                        assertTrue(main.contains("islandPosBar"))
+                        assertFalse(main.contains("islandPosBar"))
                         assertTrue(main.contains("textScaleBar"))
                         assertTrue(main.contains("choiceTimeoutBar"))
                         assertTrue(main.contains("btn_fix_realme_perms"))
                     }
                     "hero_compact_e05" -> {
                         val main = readSource("src/main/java/app/phonedive/MainActivity.kt")
-                        assertTrue(main.contains("LinearLayout.LayoutParams(dp(120f), dp(120f))"))
+                        assertFalse(main.contains("heroCloud = DiveCloudView"))
+                        assertFalse(main.contains("LinearLayout.LayoutParams(dp(120f), dp(120f))"))
                         assertFalse(main.contains("LinearLayout.LayoutParams(dp(184f), dp(184f))"))
+                        assertTrue(main.contains("addView(homePage, LinearLayout.LayoutParams(-1, 0, 1f))"))
+                        assertTrue(main.contains("addView(bottomNavBox, LinearLayout.LayoutParams(-1, -2))"))
                     }
                     "overlay_e01_e02_e07_e09_e10_e11" -> {
                         val ov = readSource("src/main/java/app/phonedive/Overlay.kt")
@@ -235,19 +223,23 @@ class PhoneDive3MatrixTest(
                         assertTrue(ov.contains("LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS"))
                         assertTrue(ov.contains("showChoices"))
                         assertTrue(ov.contains("showErrorCard"))
-                        assertTrue(ov.contains("syncIslandVisibility"))
-                        assertTrue(ov.contains("toggleQuickActions"))
-                        assertTrue(ov.contains("islandDismissed"))
-                        assertTrue(ov.contains("IslandGeometry.classifyGesture"))
+                        assertTrue(ov.contains("safeRemove"))
+                        assertFalse(ov.contains("class PillView"))
+                        assertFalse(ov.contains("IslandGeometry"))
+                        assertFalse(ov.contains("syncIslandVisibility"))
+                        assertFalse(ov.contains("toggleQuickActions"))
+                        assertFalse(ov.contains("islandDismissed"))
                         assertFalse(ov.contains("h * 0.62f"))
                     }
                     "live_alerts_path_b" -> {
                         val manifest = readSource("src/main/AndroidManifest.xml")
                         val vs = readSource("src/main/java/app/phonedive/VoiceService.kt")
-                        assertTrue(manifest.contains("POST_PROMOTED_NOTIFICATIONS"))
-                        assertTrue(vs.contains("EXTRA_REQUEST_PROMOTED_ONGOING"))
-                        assertTrue(vs.contains("setShortCriticalText"))
-                        assertTrue(vs.contains("updateLiveAlert"))
+                        assertFalse(manifest.contains("POST_PROMOTED_NOTIFICATIONS"))
+                        assertTrue(manifest.contains("android:resizeableActivity=\"true\""))
+                        assertFalse(vs.contains("EXTRA_REQUEST_PROMOTED_ONGOING"))
+                        assertFalse(vs.contains("setShortCriticalText"))
+                        assertFalse(vs.contains("updateLiveAlert"))
+                        assertTrue(vs.contains("updateSessionNotification"))
                     }
                     "icon_inset_e06" -> {
                         val inset = readSource("src/main/res/drawable/ic_launcher_foreground_inset.xml")
@@ -259,8 +251,8 @@ class PhoneDive3MatrixTest(
                     }
                     "version_e13" -> {
                         val gradle = readSource("build.gradle.kts")
-                        assertTrue(gradle.contains("versionCode = 11"))
-                        assertTrue(gradle.contains("versionName = \"3.0\""))
+                        assertTrue(gradle.contains("versionCode = 12"))
+                        assertTrue(gradle.contains("versionName = \"4.0\""))
                     }
                     "agent_e03_e04_e08" -> {
                         val ag = readSource("src/main/java/app/phonedive/Agent.kt")
@@ -291,7 +283,7 @@ class PhoneDive3MatrixTest(
                         val prefs = readSource("src/main/java/app/phonedive/Prefs.kt")
                         assertTrue(prefs.contains("var darkMode: Boolean"))
                         assertTrue(prefs.contains("bool(\"dark_mode\", true)"))
-                        assertTrue(prefs.contains("var islandPosition: String"))
+                        assertFalse(prefs.contains("var islandPosition: String"))
                         assertTrue(prefs.contains("var askTimeoutSec: Int"))
                         assertTrue(prefs.contains("var textScale: String"))
                         assertTrue(prefs.contains("ar-DZ"))
@@ -312,8 +304,10 @@ class PhoneDive3MatrixTest(
                         val agentService = readSource("src/main/java/app/phonedive/AgentService.kt")
                         assertTrue(manifest.contains("PhoneDiveLargeWidget"))
                         assertTrue(manifest.contains("widget_phonedive_large"))
+                        assertTrue(manifest.contains("LARGE_WIDGET_OPEN"))
                         assertTrue(widget.contains("ACTION_LISTEN"))
                         assertTrue(widget.contains("ACTION_TYPE"))
+                        assertTrue(widget.contains("ACTION_OPEN"))
                         assertTrue(widget.contains("listenNow = true"))
                         assertTrue(agentService.contains("PhoneDiveLargeWidget.updateAll(this)"))
                         val allowedHex = setOf("#0F1115", "#171A20", "#262A32", "#E7E9ED", "#959BA6", "#8EA2C6", "#C9827A")
