@@ -1,0 +1,532 @@
+Run chmod +x gradlew
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugRFile
+> Task :app:compileDebugNavigationResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libjingle_peerconnection_so.so, libonnxruntime.so, libonnxruntime4j_jni.so. Run with --info option to learn more.
+
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseBuildConfig
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources
+> Task :app:parseReleaseLocalResources
+> Task :app:generateReleaseRFile
+> Task :app:compileDebugKotlin
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Agent.kt:626:36 Condition is always 'true'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:319:32 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:362:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:378:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:490:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Apps.kt:51:18 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:39:61 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:95:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:98:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:185:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:188:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:237:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:240:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:294:97 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:295:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:307:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:315:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:204:31 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:235:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:259:31 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:272:101 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:310:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:196:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:241:68 Unused return value.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:265:40 'val labeledBy: AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:306:32 'val labeledBy: AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:223:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:239:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:285:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:881:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:915:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:955:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:956:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:957:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:958:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/L.kt:44:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:71:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:72:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:154:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:155:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:156:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:93:39 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:99:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:103:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:150:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:157:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ModelSheet.kt:180:68 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:62:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:63:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:84:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:96:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:97:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:144:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:145:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:146:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:242:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:258:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:305:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:827:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:857:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:888:17 Unused return value of 'runCatching'.
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Agent.kt:626:36 Condition is always 'true'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:319:32 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:362:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:378:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/AgentService.kt:490:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Apps.kt:51:18 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:39:61 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:95:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:98:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:185:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:188:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:237:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:240:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:294:97 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:295:34 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:307:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Brain.kt:315:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:204:31 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:235:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:259:31 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:272:101 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ChatGptAuth.kt:310:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:196:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:241:68 Unused return value.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:265:40 'val labeledBy: AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Executor.kt:306:32 'val labeledBy: AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:223:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:239:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:285:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:881:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:915:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:955:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:956:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:957:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/GeminiLive.kt:958:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/L.kt:44:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:71:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:72:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:154:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:155:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/MediaProjectionStream.kt:156:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:93:39 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:99:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:103:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:150:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Memory.kt:157:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/ModelSheet.kt:180:68 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:62:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:63:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:84:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:96:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:97:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:144:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:145:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/NativeEchoInput.kt:146:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:242:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:258:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:305:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:827:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:857:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:888:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:889:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:890:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:891:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:129:31 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:244:51 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:294:65 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:298:43 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:301:42 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:129:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:130:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:177:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:321:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:327:9 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:331:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:351:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:471:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:547:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:584:22 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:612:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/PhoneBrain.kt:30:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Screen.kt:182:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Screen.kt:281:36 'val labeledBy: AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Screen.kt:526:44 'var isChecked: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveAuth.kt:125:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:93:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:248:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:249:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:253:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:254:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:255:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:256:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:257:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:258:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:259:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:260:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:261:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:262:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:263:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:264:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:265:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:266:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:268:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:476:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:641:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:642:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:850:29 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:884:46 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:1052:70 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:365:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:430:25 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:452:25 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:536:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:537:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:565:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:566:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:585:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:586:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:50:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:106:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:107:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:114:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:163:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:200:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:114:60 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:130:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:144:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:151:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:179:45 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:202:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:253:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:390:29 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:391:18 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:450:58 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:99:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:107:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:108:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:109:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:113:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:116:32 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:179:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:180:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:256:13 Unused return value of 'runCatching'.
+
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:889:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:890:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenAIRealtime.kt:891:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:129:31 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:244:51 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:294:65 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:298:43 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/OpenRouter.kt:301:42 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:129:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:130:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:177:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:321:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:327:9 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:331:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:351:21 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:471:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:547:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:584:22 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Overlay.kt:612:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/PhoneBrain.kt:30:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Screen.kt:182:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Screen.kt:281:36 'val labeledBy: AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Screen.kt:526:44 'var isChecked: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveAuth.kt:125:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:93:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:248:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:249:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:253:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:254:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:255:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:256:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:257:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:258:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:259:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:260:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:261:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:262:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:263:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:264:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:265:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:266:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:268:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:476:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:641:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:642:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:850:29 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:884:46 This declaration needs opt-in. Its usage should be marked with '@kotlinx.coroutines.ExperimentalCoroutinesApi' or '@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)'
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/SkydiveClient.kt:1052:70 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:365:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:430:25 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:452:25 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:536:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:537:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:565:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:566:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:585:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Transcriber.kt:586:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:50:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:106:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:107:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:114:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:163:35 Unnecessary safe call on a receiver of non-null type 'ResponseBody'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/TtsEngine.kt:200:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:114:60 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:130:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:144:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:151:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:179:45 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:202:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:253:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:390:29 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:391:18 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/Voice.kt:450:58 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:99:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:107:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:108:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:109:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:113:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:116:32 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:179:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:180:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/phonedive/phonedive/app/src/main/java/app/phonedive/WakeWord.kt:256:13 Unused return value of 'runCatching'.
+
+> Task :app:javaPreCompileRelease
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compressDebugJavaRes
+> Task :app:mergeReleaseArtProfile
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:compileReleaseNavigationResources
+> Task :app:mergeReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///home/runner/work/phonedive/phonedive/app/src/test/java/app/phonedive/ThemeAndSecurityContractTest.kt:189:32 Condition is always 'true'.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugUnitTestJavaRes
+> Task :app:extractDebugUnitTestJavaRes
+> Task :app:processReleaseResources
+> Task :app:testDebugUnitTest
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:compressReleaseJavaRes
+> Task :app:mergeReleaseJavaResource
+> Task :app:mergeReleaseStartupProfile
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798627434598.json
+
+
+FAILURE: Build failed with an exception.
+[Incubating] Problems report is available at: file:///home/runner/work/phonedive/phonedive/build/reports/problems/problems-report.html
+
+70 actionable tasks: 70 executed
+* What went wrong:
+Execution failed for task ':app:validateSigningRelease' (registered by plugin 'com.android.internal.application').
+> Keystore file '/home/runner/work/phonedive/phonedive/debug.keystore' not found for signing config 'debugConfig'.
+
+* Try:
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:validateSigningRelease' (registered by plugin 'com.android.internal.application').
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.lambda$doExecute$1(DefaultTaskNodeExecutor.java:367)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:365)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeTrackingTaskIdentity(DefaultTaskNodeExecutor.java:332)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeFinalizingProperties(DefaultTaskNodeExecutor.java:318)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingWithNoActions(DefaultTaskNodeExecutor.java:289)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingOnlyIf(DefaultTaskNodeExecutor.java:272)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeCatchingFailures(DefaultTaskNodeExecutor.java:228)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithFallbackOperationId(DefaultTaskNodeExecutor.java:197)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithLifecycle(DefaultTaskNodeExecutor.java:171)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.access$000(DefaultTaskNodeExecutor.java:67)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor$1.run(DefaultTaskNodeExecutor.java:136)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.execute(DefaultTaskNodeExecutor.java:133)
+	at org.gradle.execution.plan.LocalTaskNode.execute(LocalTaskNode.java:229)
+	at org.gradle.execution.DefaultBuildWorkExecutor.lambda$executePlan$0(DefaultBuildWorkExecutor.java:153)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.lambda$execute$0(DefaultPlanExecutor.java:476)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:475)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:392)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.api.InvalidUserDataException: Keystore file '/home/runner/work/phonedive/phonedive/debug.keystore' not found for signing config 'debugConfig'.
+	at com.android.build.gradle.internal.tasks.ValidateSigningTask.doTaskAction(ValidateSigningTask.kt:100)
+	at com.android.build.gradle.internal.tasks.NonIncrementalTask$taskAction$$inlined$recordTaskAction$1.invoke(BaseTask.kt:72)
+	at com.android.build.gradle.internal.tasks.Blocks.recordSpan(Blocks.java:51)
+	at com.android.build.gradle.internal.tasks.NonIncrementalTask.taskAction(NonIncrementalTask.kt:71)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:268)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:253)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:236)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:219)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:185)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:79)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:85)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:314)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:364)
+	... 25 more
+
+
+BUILD FAILED in 6m 50s
+Error: Process completed with exit code 1.
